@@ -15,7 +15,7 @@ const FALL_LIMIT := 320.0
 
 @onready var spawn: Marker2D = $Spawn
 @onready var player: Player = $Player
-@onready var player_sprite: Sprite2D = $Player/Sprite2D
+@onready var player_sprite: AnimatedSprite2D = $Player/AnimatedSprite2D
 @onready var exit: Area2D = $Exit
 @onready var hud: GameHUD = $HUD
 
@@ -29,6 +29,8 @@ var _rec_positions := PackedVector2Array()
 var _rec_sprite_positions := PackedVector2Array()
 var _rec_rotations := PackedFloat32Array()
 var _rec_flips := PackedByteArray()
+var _rec_animations := PackedStringArray()
+var _rec_frames := PackedInt32Array()
 
 
 func _ready() -> void:
@@ -81,6 +83,8 @@ func _start_recording() -> void:
 	_rec_sprite_positions = PackedVector2Array()
 	_rec_rotations = PackedFloat32Array()
 	_rec_flips = PackedByteArray()
+	_rec_animations = PackedStringArray()
+	_rec_frames = PackedInt32Array()
 	_recording = true
 	_append_frame()
 
@@ -90,6 +94,8 @@ func _append_frame() -> void:
 	_rec_sprite_positions.append(player_sprite.position)
 	_rec_rotations.append(player_sprite.rotation)
 	_rec_flips.append(1 if player_sprite.flip_h else 0)
+	_rec_animations.append(String(player_sprite.animation))
+	_rec_frames.append(player_sprite.frame)
 
 
 func _die(is_fall: bool = false) -> void:
@@ -107,13 +113,19 @@ func _die(is_fall: bool = false) -> void:
 	var sprite_positions := _rec_sprite_positions.duplicate()
 	var rotations := _rec_rotations.duplicate()
 	var flips := _rec_flips.duplicate()
+	var animations := _rec_animations.duplicate()
+	var frames := _rec_frames.duplicate()
 
 	var valid_frames := positions.size()
 	if is_fall:
-		valid_frames = _clip_to_room(positions, sprite_positions, rotations, flips)
+		valid_frames = _clip_to_room(
+			positions, sprite_positions, rotations, flips, animations, frames
+		)
 
 	if valid_frames > 0 and _ghosts.size() < _max_ghosts:
-		_spawn_ghost(positions, sprite_positions, rotations, flips)
+		_spawn_ghost(
+			positions, sprite_positions, rotations, flips, animations, frames
+		)
 
 	_reset_world()
 
@@ -131,7 +143,9 @@ func _clip_to_room(
 	positions: PackedVector2Array,
 	sprite_positions: PackedVector2Array,
 	rotations: PackedFloat32Array,
-	flips: PackedByteArray
+	flips: PackedByteArray,
+	animations: PackedStringArray,
+	frames: PackedInt32Array
 ) -> int:
 	var last := -1
 	for i in positions.size():
@@ -148,6 +162,8 @@ func _clip_to_room(
 	sprite_positions.resize(count)
 	rotations.resize(count)
 	flips.resize(count)
+	animations.resize(count)
+	frames.resize(count)
 	return count
 
 
@@ -155,11 +171,15 @@ func _spawn_ghost(
 	positions: PackedVector2Array,
 	sprite_positions: PackedVector2Array,
 	rotations: PackedFloat32Array,
-	flips: PackedByteArray
+	flips: PackedByteArray,
+	animations: PackedStringArray,
+	frames: PackedInt32Array
 ) -> void:
 	var ghost: Ghost = GHOST_SCENE.instantiate()
 	ghost.solid_delay = ghost_solid_delay
-	ghost.setup(positions, sprite_positions, rotations, flips)
+	ghost.setup(
+		positions, sprite_positions, rotations, flips, animations, frames
+	)
 	add_child(ghost)
 	_ghosts.append(ghost)
 	hud.set_ghosts(_ghosts.size(), _max_ghosts)

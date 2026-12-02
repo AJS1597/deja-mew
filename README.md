@@ -2,9 +2,10 @@
 
 A very small, single-screen 2D platformer built in **Godot 4.7**.
 
-Everything is a **graybox**: flat, single-colour rectangles only. There is no
-generated art, music, or other assets. Levels are painted and edited entirely
-with Godot's built-in GUI tools.
+Levels and objects are **graybox**: flat, single-colour rectangles painted and
+edited entirely with Godot's built-in GUI tools. The cat has hand-drawn idle and
+walk cycles; jump, dash and wall states still reuse the idle frames, and ghosts
+replay the very same frames in translucent blue.
 
 The core idea: every death leaves a **recorded ghost of your past attempt**.
 Ghosts replay alongside you, press buttons, hold doors, and eventually become
@@ -21,9 +22,13 @@ for a cat.
   - 8-directional dash (X), refills on the floor
   - Wall slide and wall jump
   - Grab (Z) and a two-tile wall scamper (Z + Up)
-- Graybox cat visual is 20x12: horizontal on all fours by default, rotated toward
-  the dash direction (including diagonals), and upright for scampering/up-dashes.
-- Ghost replay system with per-level budgets (level number - 1).
+- Cat visual: a 9-frame idle cycle while standing still and a 10-frame walk
+  cycle while running on the ground. Jump, dash and wall states reuse the idle
+  frames until each gets its own animation. The sprite is horizontal on all fours
+  by default, rotated toward the dash direction (including diagonals), and upright
+  for scampering/up-dashes.
+- Ghost replay system with per-level budgets (level number - 1). Ghosts replay
+  the recorded animation frames too, tinted the same ghostly blue.
 - Celeste-style **wavedash**: down-diagonal dash into the floor, then jump.
 - Pressure buttons, sliding doors (momentary or permanent), moving platforms, and hazards.
 - Nine independent level scenes; **level 2 showcases ghosts + doors**, and
@@ -74,7 +79,11 @@ Tune it on the Player under **Wavedash** in the Inspector.
 
 ## The ghost mechanic
 
-- Every attempt is recorded at 60 Hz: position and the cat's sprite pose.
+- Every attempt is recorded at 60 Hz: position, the cat's sprite pose, and the
+  animation frame that was playing.
+- Ghosts replay those frames on the same clock, so a ghost walks — visibly, in
+  the usual translucent blue — through exactly the part of the attempt where
+  you were running, then freezes on its final pose.
 - Pressing **G** (or dying) finalizes the recording at your exact current spot.
 - If the level has ghost budget left, that recording becomes a ghost.
 - You respawn at `Spawn`, and **all ghosts restart their replays from frame 0**
@@ -250,6 +259,8 @@ Select `Player` in `scenes/player/player.tscn` for the movement exports:
 - **Dash** - speed, duration, freeze frames, end speed, dashes per airtime
 - **Wavedash** - horizontal boost speed and boost-carry time
 - **Wall** - wall slide/grab speeds, wall jump, scamper speed and distance
+- **Animation** - `walk_speed_threshold` (below it the idle cycle plays) and
+  `idle_fps` (idle playback speed, default 6)
 
 Ghost, door, and platform tuning:
 
@@ -263,14 +274,14 @@ Ghost, door, and platform tuning:
 ## Project layout
 
 ```
-assets/                 Flat-colour PNGs
-resources/              graybox_tileset.tres
+assets/                 Flat-colour PNGs and the prepared cat walk/idle frames
+resources/              graybox_tileset.tres, cat_sprite_frames.tres
 scenes/
   main.tscn             Level loader / progression
   player/player.tscn
   objects/
     exit.tscn
-    ghost.tscn          Recorded replay body
+    ghost.tscn          Recorded replay body (AnimatedSprite2D, blue tint)
     pressure_button.tscn
     door.tscn
     moving_platform.tscn Keyframed button-powered platform
@@ -291,6 +302,7 @@ scripts/
   hud.gd
 tools/
   make_graybox_assets.py
+  prepare_cat_animation.py  Trims/scales hand-drawn cat animation frames
 ```
 
 ## Graybox assets
@@ -305,10 +317,32 @@ The TileSet points at `assets/tiles/tile_gray.png`. If you replace that image,
 Godot reimports it and the tiles update automatically. Keep the 16x16 size (or
 update the TileSet's texture region size) if you change it.
 
-The cat texture (`assets/sprites/cat_graybox.png`) is drawn facing right and is
-20x12. The player keeps it horizontal on all fours and rotates it toward the
-dash direction; a 90-degree rotation makes it exactly match the 12x20 collision
-box. Swap in a right-facing cat later and the same orientation code will work.
+The flat cat texture (`assets/sprites/cat_graybox.png`) is drawn facing right and
+is 20x12. The player no longer draws it, but it is still the footprint the
+animations are prepared against: a 90-degree rotation makes it exactly match the
+12x20 collision box, and the 20x16 animation frames keep their paws on the same
+line.
+
+### Cat animation frames
+
+Both cycles live in `resources/cat_sprite_frames.tres`: `idle` is the 9-frame
+idle cycle and `walk` is the 10 hand-drawn walk frames. To replace or add frames:
+
+1. Put the source PNGs in `assets/sprites/cat_<state>_anim/`, drawn facing right.
+2. Run `python3 tools/prepare_cat_animation.py <state>` (e.g. `walk`). It crops
+   the transparent padding, scales every frame by the same factor, and writes
+   20x16 frames to `assets/sprites/cat_<state>/` with 2 px under the paws so the
+   feet line up with the graybox sprite.
+   Add `--align shared` when the body stays put and only a limb moves (the idle
+   cycle swishes the tail): every frame is then cropped with one common window,
+   so the body cannot drift sideways as the limb changes the frame's width.
+3. Add them to the animation in the SpriteFrames editor, or edit
+   `cat_sprite_frames.tres`.
+
+`scripts/player.gd` plays `walk` only while the cat is on the ground and moving;
+every other state uses `idle` until it gets its own animation. The idle playback
+speed is the Player's `idle_fps` export (default 6, in **Animation**), applied to
+the shared SpriteFrames when the player is ready.
 
 ## Repository
 

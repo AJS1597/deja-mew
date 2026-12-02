@@ -4,6 +4,9 @@ extends CharacterBody2D
 ## Celeste-inspired platformer controller.
 ## Every movement value is exported so the feel can be tuned in the Inspector.
 
+const ANIM_IDLE := &"idle"
+const ANIM_WALK := &"walk"
+
 @export_group("Run")
 @export var max_run_speed: float = 180.0
 @export var run_acceleration: float = 2000.0
@@ -41,6 +44,12 @@ extends CharacterBody2D
 @export var scamper_distance: float = 34.0
 @export var wall_stick_speed: float = 30.0
 
+@export_group("Animation")
+## Minimum horizontal speed before the walk cycle plays instead of the idle one.
+@export var walk_speed_threshold: float = 10.0
+## Playback speed of the idle animation, in frames per second.
+@export var idle_fps: float = 6.0
+
 var facing: int = 1
 var dashes_left: int = 1
 var coyote_timer: float = 0.0
@@ -54,15 +63,22 @@ var _dash_timer: float = 0.0
 var _dash_freeze_timer: float = 0.0
 var _dash_direction: Vector2 = Vector2.ZERO
 
-@onready var sprite: Sprite2D = $Sprite2D
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 
 func _ready() -> void:
 	dashes_left = dashes_per_airtime
 	scamper_left = scamper_distance
+	# The SpriteFrames resource is shared with the ghosts, so setting the speed
+	# here keeps every cat on the same idle timing.
+	if sprite.sprite_frames != null:
+		sprite.sprite_frames.set_animation_speed(ANIM_IDLE, idle_fps)
+	sprite.play(ANIM_IDLE)
 
 
 func _physics_process(delta: float) -> void:
+	_update_animation()
+
 	# Buffer jump input before the dash/freeze early-outs so a jump pressed
 	# during a dash can become a wavedash.
 	if Input.is_action_just_pressed("jump"):
@@ -189,6 +205,7 @@ func _start_dash() -> void:
 	wavedash_carry_timer = 0.0
 	velocity = Vector2.ZERO
 	sprite.modulate = Color(0.65, 0.85, 1.0, 1.0)
+	_update_animation()
 
 
 func _process_dash(delta: float) -> void:
@@ -235,6 +252,22 @@ func _do_wavedash() -> void:
 	wavedash_carry_timer = wavedash_carry_time
 
 
+## Plays the walk cycle while the cat is running on the ground, and the idle
+## cycle otherwise. Jump, dash, and wall states still share the idle animation
+## until each gets its own; add those cases here.
+func _update_animation() -> void:
+	if sprite == null:
+		return
+
+	var walking := not _is_dashing \
+		and is_on_floor() \
+		and velocity.y >= 0.0 \
+		and absf(velocity.x) > walk_speed_threshold
+	var next := ANIM_WALK if walking else ANIM_IDLE
+	if sprite.animation != next:
+		sprite.animation = next
+
+
 ## Points the cat's long axis along [param direction]. The cat is horizontal
 ## (on all fours) by default; dashes, scampering, and wall jumps rotate it.
 func _face_direction(direction: Vector2) -> void:
@@ -250,8 +283,10 @@ func _face_direction(direction: Vector2) -> void:
 		sprite.flip_h = false
 		sprite.rotation = angle
 
-	# The 20x12 on-all-fours sprite is shorter than the 12x20 hitbox. Lower it
-	# while horizontal so its feet sit on the bottom of the hitbox.
+	# The on-all-fours frames are shorter than the 12x20 hitbox. Lower them
+	# while horizontal so their feet sit on the bottom of the hitbox. The 20x16
+	# idle and walk frames (2 px of padding under the paws) share the same foot
+	# line at this offset.
 	var ground_offset := 4.0 if absf(normalized.y) < 0.01 else 0.0
 	sprite.position = Vector2(0.0, ground_offset)
 
@@ -272,6 +307,7 @@ func respawn_at(target: Vector2) -> void:
 	wavedash_carry_timer = 0.0
 	facing = 1
 	sprite.modulate = Color.WHITE
+	sprite.animation = ANIM_IDLE
 	_face_direction(Vector2.RIGHT)
 
 
