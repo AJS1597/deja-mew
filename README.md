@@ -44,7 +44,8 @@ for a cat.
   lit with a key light, fill light, fog, glow and drifting dust. Rendered behind
   the 2D game, so gameplay is unchanged. Web-friendly and toggleable.
 - HUD with level name, ghost counter, and per-level hint.
-- Level progression, completion screen, and full reset.
+- Main menu, level select, in-level pause, options and control rebinding, backed
+  by a persistent save (`user://save.cfg`).
 
 ## Controls
 
@@ -59,7 +60,7 @@ for a cat.
 | Wavedash | Down-diagonal dash into the ground, then C during the dash |
 | Give up / leave a ghost | G |
 | Reset level and all ghosts | R |
-| Quit | Esc |
+| Pause / menu | Esc |
 
 ## Running
 
@@ -301,6 +302,11 @@ scenes/
     moving_platform.tscn Keyframed button-powered platform
     hazard.tscn
   ui/hud.tscn           Level / ghost / hint labels
+  ui/main_menu.tscn     Title screen
+  ui/pause_menu.tscn    In-level pause
+  ui/level_select.tscn  Played-level picker
+  ui/options_menu.tscn  Display/audio + resets
+  ui/keybinds_menu.tscn Rebinding screen
   world3d/
     pseudo_3d.tscn      Reusable 3D backdrop (SubViewport + camera + light)
     floor.gdshader      World-tiled, distance-faded ground shader
@@ -308,6 +314,7 @@ scenes/
     level_base.tscn     Bordered template room
     level_01..09.tscn   Independent levels; 02 and 03 are showcases
 scripts/
+  game_state.gd         Autoload: save, progress, options, keybinds
   player.gd             Movement, respawn, landed/dashed signals
   level.gd              Recording, ghosts, death, world reset, HUD
   ghost.gd              Playback, solid delay, statue
@@ -316,8 +323,10 @@ scripts/
   moving_platform.gd    Button-driven animation, rewind, reset
   hazard.gd
   pseudo_3d.gd          Builds the 3D terrain/floor, lights, particles
-  main.gd
-  hud.gd
+  main.gd               Shell: menus, level routing, pause
+  hud.gd                Level / ghost / hint labels
+  main_menu.gd / pause_menu.gd / level_select.gd
+  options_menu.gd / keybinds_menu.gd
 tools/
   make_graybox_assets.py
   prepare_cat_animation.py  Trims/scales hand-drawn cat animation frames
@@ -421,6 +430,32 @@ change needed.
   exports to the web): CPU particles only, few lights, and no
   SSAO/SSR/GI/volumetric fog. A `Web` export preset is included; install the web
   export templates in Godot to build it.
+
+## Menus, saving and controls
+
+The game opens on a **main menu**. Screens are plain default Godot `Control`s
+with no background or theme, in `scenes/ui/`:
+
+- **Main menu** — New Game (clears progress, starts at level 1) · Load Game
+  (resumes the saved level) · Level Select · Options · Quit (hidden on the web
+  build).
+- **Pause menu** (Esc while in a level) — Resume · Rebind Controls · Reset Level
+  · Quit to Level Select · Quit to Main Menu · Quit Game.
+- **Options** — Fullscreen · V-Sync · Volume · Rebind Controls · Reset Keybinds ·
+  Reset Save.
+- **Rebind Controls** — one row per action; click a row, then press a key.
+  **Reset Keybinds** restores the project defaults.
+- **Level Select** — every level is listed; already-played levels are enabled,
+  the rest are disabled.
+
+**Saving** is handled by the `GameState` autoload (`scripts/game_state.gd`):
+played levels, the current level, display/audio options and keybindings all live
+in `user://save.cfg`. On the web that file lives in the browser's IndexedDB.
+
+**Pausing** sets `get_tree().paused`, which freezes the player, the level
+recording and every ghost (replay frame, elapsed time and solid delay), so time
+spent in the pause menu does not affect ghost timing. `Main` and the menus run
+with `PROCESS_MODE_ALWAYS`; the level subtree is `PROCESS_MODE_PAUSABLE`.
 
 ## Repository
 
