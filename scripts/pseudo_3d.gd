@@ -64,6 +64,18 @@ const GROUND_2D_Y := 272.0
 @export var player_light_range: float = 260.0
 @export var player_light_offset: Vector3 = Vector3(0.0, -10.0, 26.0)
 
+@export_group("Fill Light")
+@export var fill_light_enabled: bool = true
+@export var fill_color: Color = Color(0.45, 0.62, 1.0, 1.0)
+@export var fill_energy: float = 0.4
+@export var fill_rotation_degrees: Vector3 = Vector3(-14.0, 152.0, 0.0)
+
+@export_group("Particles")
+@export var ambient_dust_enabled: bool = true
+@export var ambient_dust_amount: int = 70
+@export var dust_color: Color = Color(0.85, 0.90, 1.0, 0.4)
+@export var event_particles_enabled: bool = true
+
 @onready var display: Sprite2D = $ViewportDisplay
 @onready var viewport: SubViewport = $SubViewport
 @onready var camera: Camera3D = $SubViewport/Camera3D
@@ -81,7 +93,11 @@ func _ready() -> void:
 	_place_camera()
 	_build_floor()
 	_build_terrain()
+	_find_player()
 	_setup_player_light()
+	_setup_fill_light()
+	_setup_dust()
+	_connect_player_signals()
 
 
 func _process(_delta: float) -> void:
@@ -235,10 +251,13 @@ func _make_terrain_material() -> StandardMaterial3D:
 	return material
 
 
-func _setup_player_light() -> void:
+func _find_player() -> void:
 	var level := get_parent()
 	if level != null and level.has_node("Player"):
 		_player = level.get_node("Player") as Node2D
+
+
+func _setup_player_light() -> void:
 	if not player_light_enabled or _player == null:
 		return
 
@@ -250,6 +269,125 @@ func _setup_player_light() -> void:
 	_player_light.shadow_enabled = false
 	_player_light.position = _to_3d(_player.global_position) + player_light_offset
 	viewport.add_child(_player_light)
+
+
+func _setup_fill_light() -> void:
+	if not fill_light_enabled:
+		return
+
+	var fill := DirectionalLight3D.new()
+	fill.name = "FillLight"
+	fill.light_color = fill_color
+	fill.light_energy = fill_energy
+	fill.rotation_degrees = fill_rotation_degrees
+	fill.shadow_enabled = false
+	viewport.add_child(fill)
+
+
+func _setup_dust() -> void:
+	if not ambient_dust_enabled:
+		return
+
+	var dust := _make_particles(dust_color, ambient_dust_amount)
+	dust.name = "AmbientDust"
+	dust.lifetime = 8.0
+	dust.preprocess = 8.0
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(ROOM.x * 0.6, ROOM.y * 0.6, 90.0)
+	dust.direction = Vector3(0.0, 1.0, 0.0)
+	dust.spread = 180.0
+	dust.initial_velocity_min = 1.0
+	dust.initial_velocity_max = 6.0
+	dust.gravity = Vector3(1.0, 3.0, 0.0)
+	dust.scale_amount_min = 0.5
+	dust.scale_amount_max = 1.4
+	dust.position = Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, 20.0)
+	viewport.add_child(dust)
+
+
+func _connect_player_signals() -> void:
+	var player := _player as Player
+	if player == null:
+		return
+	if not player.landed.is_connected(_on_player_landed):
+		player.landed.connect(_on_player_landed)
+	if not player.dashed.is_connected(_on_player_dashed):
+		player.dashed.connect(_on_player_dashed)
+
+
+func _on_player_landed() -> void:
+	if not event_particles_enabled or _player == null:
+		return
+	_spawn_burst(
+		_to_3d(_player.global_position) + Vector3(0.0, -8.0, 12.0),
+		Vector3.UP,
+		Color(0.78, 0.82, 0.9, 0.55),
+		14,
+		45.0,
+		0.5
+	)
+
+
+func _on_player_dashed(direction: Vector2) -> void:
+	if not event_particles_enabled or _player == null:
+		return
+	var trail := -_to_3d(direction).normalized()
+	_spawn_burst(
+		_to_3d(_player.global_position) + Vector3(0.0, -8.0, 14.0),
+		trail,
+		Color(0.6, 0.85, 1.0, 0.7),
+		16,
+		95.0,
+		0.35
+	)
+
+
+func _spawn_burst(
+	position: Vector3,
+	direction: Vector3,
+	color: Color,
+	amount: int,
+	speed: float,
+	life: float
+) -> void:
+	var particles := _make_particles(color, amount)
+	particles.one_shot = true
+	particles.explosiveness = 1.0
+	particles.lifetime = life
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT
+	particles.direction = direction if direction.length() > 0.01 else Vector3.UP
+	particles.spread = 65.0
+	particles.initial_velocity_min = speed * 0.35
+	particles.initial_velocity_max = speed
+	particles.gravity = Vector3(0.0, -150.0, 0.0)
+	particles.scale_amount_min = 0.6
+	particles.scale_amount_max = 1.4
+	particles.position = position
+	viewport.add_child(particles)
+	particles.emitting = true
+	get_tree().create_timer(life + 0.3).timeout.connect(particles.queue_free)
+
+
+func _make_particles(color: Color, amount: int) -> CPUParticles3D:
+	var particles := CPUParticles3D.new()
+	particles.amount = maxi(amount, 1)
+	particles.color = color
+	particles.mesh = _make_particle_quad()
+
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.vertex_color_use_as_albedo = true
+	material.albedo_color = Color.WHITE
+	particles.material_override = material
+	return particles
+
+
+func _make_particle_quad() -> QuadMesh:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.5, 2.5)
+	return quad
 
 
 ## Maps a 2D room coordinate (origin top-left, y down) to 3D world space.

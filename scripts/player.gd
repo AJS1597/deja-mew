@@ -4,6 +4,11 @@ extends CharacterBody2D
 ## Celeste-inspired platformer controller.
 ## Every movement value is exported so the feel can be tuned in the Inspector.
 
+## Emitted the frame the cat touches down after being airborne.
+signal landed
+## Emitted when a dash starts, carrying the dash direction.
+signal dashed(direction: Vector2)
+
 const ANIM_IDLE := &"idle"
 const ANIM_WALK := &"walk"
 
@@ -62,6 +67,7 @@ var _is_dashing: bool = false
 var _dash_timer: float = 0.0
 var _dash_freeze_timer: float = 0.0
 var _dash_direction: Vector2 = Vector2.ZERO
+var _was_on_floor: bool = true
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
@@ -78,6 +84,12 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_animation()
+
+	# Detect the exact touchdown frame for landing effects.
+	var on_floor := is_on_floor()
+	if on_floor and not _was_on_floor:
+		landed.emit()
+	_was_on_floor = on_floor
 
 	# Buffer jump input before the dash/freeze early-outs so a jump pressed
 	# during a dash can become a wavedash.
@@ -206,6 +218,7 @@ func _start_dash() -> void:
 	velocity = Vector2.ZERO
 	sprite.modulate = Color(0.65, 0.85, 1.0, 1.0)
 	_update_animation()
+	dashed.emit(_dash_direction)
 
 
 func _process_dash(delta: float) -> void:
@@ -306,6 +319,7 @@ func respawn_at(target: Vector2) -> void:
 	scamper_left = scamper_distance
 	wavedash_carry_timer = 0.0
 	facing = 1
+	_was_on_floor = true
 	sprite.modulate = Color.WHITE
 	sprite.animation = ANIM_IDLE
 	_face_direction(Vector2.RIGHT)
