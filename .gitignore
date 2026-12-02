@@ -4,3 +4,6 @@
 
 # Local-only handoff notes for AI agents / future sessions
 leftoff/
+
+# Web export output
+build/

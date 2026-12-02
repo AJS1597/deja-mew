@@ -18,6 +18,9 @@ const TILE := 16.0
 const GROUND_2D_Y := 272.0
 
 @export var tilemap_path: NodePath = ^"../Solid"
+## Turn the 3D backdrop off (2D only). Also switchable project-wide through the
+## `pseudo_3d/enabled` project setting.
+@export var enabled: bool = true
 
 @export_group("Camera")
 @export var ortho_size: float = 288.0
@@ -98,6 +101,21 @@ func _ready() -> void:
 	_setup_fill_light()
 	_setup_dust()
 	_connect_player_signals()
+	_apply_enabled()
+
+
+## Enables or disables the 3D backdrop at runtime.
+func set_enabled(value: bool) -> void:
+	enabled = value
+	_apply_enabled()
+
+
+func _apply_enabled() -> void:
+	var active := enabled and bool(ProjectSettings.get_setting("pseudo_3d/enabled", true))
+	display.visible = active
+	viewport.render_target_update_mode = (
+		SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+	)
 
 
 func _process(_delta: float) -> void:
