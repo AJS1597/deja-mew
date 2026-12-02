@@ -1,12 +1,12 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://bvkvkaij3onhw"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_836dv"]
-[ext_resource type="TileSet" path="res://resources/graybox_tileset.tres" id="2_ot78m"]
+[ext_resource type="Script" uid="uid://byk18781raq1b" path="res://scripts/level.gd" id="1_836dv"]
+[ext_resource type="TileSet" uid="uid://w1sh3mqbyrys" path="res://resources/graybox_tileset.tres" id="2_ot78m"]
 [ext_resource type="PackedScene" path="res://scenes/objects/exit.tscn" id="3_c1tix"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="4_ywrx1"]
-[ext_resource type="Script" path="res://scripts/player.gd" id="5_nodfw"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_7gy4l"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="7_tavyg"]
+[ext_resource type="PackedScene" path="res://scenes/objects/door.tscn" id="6_836dv"]
+[ext_resource type="PackedScene" path="res://scenes/objects/pressure_button.tscn" id="7_ot78m"]
 
 [node name="Level05" type="Node2D" unique_id=988591841]
 script = ExtResource("1_836dv")
@@ -27,13 +27,17 @@ tile_set = ExtResource("2_ot78m")
 [node name="Spawn" type="Marker2D" parent="." unique_id=1511406942]
 position = Vector2(40, 262)
 
-[node name="Exit" type="Area2D" parent="." unique_id=605845966 instance=ExtResource("3_c1tix")]
+[node name="Exit" parent="." unique_id=605845966 instance=ExtResource("3_c1tix")]
 position = Vector2(480, 256)
-collision_layer = 0
 
-[node name="Player" type="CharacterBody2D" parent="." unique_id=609093437 instance=ExtResource("4_ywrx1")]
+[node name="Player" parent="." unique_id=609093437 instance=ExtResource("4_ywrx1")]
 position = Vector2(40, 262)
-script = ExtResource("5_nodfw")
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=1739570257 instance=ExtResource("6_7gy4l")]
-script = ExtResource("7_tavyg")
+[node name="HUD" parent="." unique_id=1739570257 instance=ExtResource("6_7gy4l")]
+
+[node name="Door" parent="." unique_id=1154072282 node_paths=PackedStringArray("buttons") instance=ExtResource("6_836dv")]
+position = Vector2(146, 257)
+buttons = [NodePath("../PressureButton")]
+
+[node name="PressureButton" parent="." unique_id=1092474673 instance=ExtResource("7_ot78m")]
+position = Vector2(80, 273)
