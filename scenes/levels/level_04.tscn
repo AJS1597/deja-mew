@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://bl3sr2pdv511l" path="res://scripts/moving_platform.gd" id="7_a0uur"]
 [ext_resource type="PackedScene" path="res://scenes/objects/hazard.tscn" id="8_yy4na"]
 [ext_resource type="PackedScene" path="res://scenes/objects/door.tscn" id="9_a0uur"]
+[ext_resource type="PackedScene" path="res://scenes/world3d/pseudo_3d.tscn" id="90_pseudo"]
 
 [sub_resource type="Animation" id="Animation_ll65p"]
 resource_name = "Move"
@@ -84,6 +85,8 @@ offset_right = 512.0
 offset_bottom = 288.0
 mouse_filter = 2
 color = Color(0.082, 0.09, 0.11, 1)
+
+[node name="Pseudo3D" parent="." instance=ExtResource("90_pseudo")]
 
 [node name="Solid" type="TileMapLayer" parent="." unique_id=183669401]
 position = Vector2(2, 0)
