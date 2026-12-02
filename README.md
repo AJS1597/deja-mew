@@ -7,6 +7,10 @@ edited entirely with Godot's built-in GUI tools. The cat has hand-drawn idle and
 walk cycles; jump, dash and wall states still reuse the idle frames, and ghosts
 replay the very same frames in translucent blue.
 
+The 2D game is presented as a slice of a **pseudo-3D world**: at runtime each
+level's tilemap is extruded into boxes over a receding textured floor, lit and
+dusted, and rendered behind the crisp 2D gameplay.
+
 The core idea: every death leaves a **recorded ghost of your past attempt**.
 Ghosts replay alongside you, press buttons, hold doors, and eventually become
 solid platforms. Level 1 gives you 0 ghosts; level 9 gives you 8 — nine lives
@@ -33,6 +37,10 @@ for a cat.
 - Pressure buttons, sliding doors (momentary or permanent), moving platforms, and hazards.
 - Nine independent level scenes; **level 2 showcases ghosts + doors**, and
   **level 3 showcases the keyframed ferry platform**.
+- A **pseudo-3D backdrop**: every level is given depth at runtime — the tilemap
+  is extruded into 3D boxes and a textured floor extends far past the room —
+  lit with a key light, fill light, fog, glow and drifting dust. Rendered behind
+  the 2D game, so gameplay is unchanged. Web-friendly and toggleable.
 - HUD with level name, ghost counter, and per-level hint.
 - Level progression, completion screen, and full reset.
 
@@ -61,6 +69,10 @@ From a terminal:
 ```bash
 godot --path .
 ```
+
+The project targets the **Compatibility** renderer so it can ship to the web.
+To build the browser version, install the web export templates in Godot and
+export the included **Web** preset (output goes to `build/web/`).
 
 ## Wavedash
 
@@ -287,17 +299,21 @@ scenes/
     moving_platform.tscn Keyframed button-powered platform
     hazard.tscn
   ui/hud.tscn           Level / ghost / hint labels
+  world3d/
+    pseudo_3d.tscn      Reusable 3D backdrop (SubViewport + camera + light)
+    floor.gdshader      World-tiled, distance-faded ground shader
   levels/
     level_base.tscn     Bordered template room
     level_01..09.tscn   Independent levels; 02 and 03 are showcases
 scripts/
-  player.gd             Movement, respawn
+  player.gd             Movement, respawn, landed/dashed signals
   level.gd              Recording, ghosts, death, world reset, HUD
   ghost.gd              Playback, solid delay, statue
   pressure_button.gd
   door.gd
   moving_platform.gd    Button-driven animation, rewind, reset
   hazard.gd
+  pseudo_3d.gd          Builds the 3D terrain/floor, lights, particles
   main.gd
   hud.gd
 tools/
@@ -343,6 +359,52 @@ idle cycle and `walk` is the 10 hand-drawn walk frames. To replace or add frames
 every other state uses `idle` until it gets its own animation. The idle playback
 speed is the Player's `idle_fps` export (default 6, in **Animation**), applied to
 the shared SpriteFrames when the player is ready.
+
+## Pseudo-3D backdrop
+
+Each level instances `scenes/world3d/pseudo_3d.tscn`. At runtime it:
+
+1. Reads the level's `Solid` `TileMapLayer` and extrudes every solid tile into a
+   3D box.
+2. Places a large textured **floor** plane at the ground line, extending far
+   behind and to the sides of the room, and fades it out with distance so the
+   orthographic camera has a soft horizon.
+3. Renders the result into a `SubViewport` shown *behind* the 2D canvas.
+
+The 2D game — player, ghosts, buttons, doors, platforms, hazards, HUD — is drawn
+on top and is completely unchanged, so the 3D is purely visual depth, lighting
+and atmosphere. Edit a level's tilemap in the GUI as always; the 3D rebuilds on
+run.
+
+### Lighting, fog and particles
+
+- A warm **key** `DirectionalLight3D` (shadows optional), a cool **fill**
+  `DirectionalLight3D`, and a warm `OmniLight3D` that follows the player.
+- Depth **fog**, **glow** and ACES tonemapping.
+- Ambient **dust** motes (`CPUParticles3D`) across the room, plus one-shot bursts
+  when the player lands or dashes (driven by the player's `landed` / `dashed`
+  signals).
+
+Everything is exported on the `Pseudo3D` node, so tune it in the Inspector:
+camera pitch/distance, terrain depth/colour, floor size/tint/fade, noise,
+ambient, sun, fill light, player light and particles.
+
+### Floor texture
+
+The floor uses a grayscale noise texture generated at runtime
+(`FastNoiseLite` → `NoiseTexture2D`, random seed). To use a real grass texture
+later, drop it into the **Floor Texture** slot on the `Pseudo3D` node — no code
+change needed.
+
+### Turning it off / web notes
+
+- Uncheck **Enabled** on the `Pseudo3D` node, or set the project setting
+  `pseudo_3d/enabled` to `false`, to fall back to plain 2D (useful on low-end
+  browsers).
+- The whole effect is built for the **Compatibility** renderer (the only one that
+  exports to the web): CPU particles only, few lights, and no
+  SSAO/SSR/GI/volumetric fog. A `Web` export preset is included; install the web
+  export templates in Godot to build it.
 
 ## Repository
 
