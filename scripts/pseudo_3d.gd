@@ -21,6 +21,10 @@ const GROUND_2D_Y := 272.0
 ## Turn the 3D backdrop off (2D only). Also switchable project-wide through the
 ## `pseudo_3d/enabled` project setting.
 @export var enabled: bool = true
+## The 3D backdrop is rendered at this multiple of the room size, then scaled
+## back down to the room. Higher = crisper 3D at higher display resolutions,
+## at more GPU cost.
+@export_range(1.0, 6.0, 1.0) var render_scale: float = 4.0
 
 @export_group("Camera")
 @export var ortho_size: float = 288.0
@@ -91,7 +95,9 @@ var _terrain_mesh: MultiMeshInstance3D
 
 
 func _ready() -> void:
+	viewport.size = Vector2i(int(ROOM.x * render_scale), int(ROOM.y * render_scale))
 	display.texture = viewport.get_texture()
+	display.scale = Vector2.ONE / render_scale
 	_configure_environment()
 	_place_camera()
 	_build_floor()

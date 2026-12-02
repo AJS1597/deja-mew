@@ -19,7 +19,9 @@ for a cat.
 ## Features
 
 - 16x16 tile grid with a real `TileMapLayer` + `TileSet` (paintable in the editor).
-- Fixed camera: 512x288 internal resolution, each level is one 32x18 tile room.
+- Fixed camera: a 512x288 logical room (16:9), each level one 32x18 tile room.
+  The window opens at 1920x1080 and the `canvas_items` stretch scales the canvas
+  to fill it (a 16:9 window means no black bars).
 - Celeste-inspired player controller:
   - Arrow-key movement
   - Jump with coyote time, jump buffering, and variable height
@@ -336,8 +338,13 @@ update the TileSet's texture region size) if you change it.
 The flat cat texture (`assets/sprites/cat_graybox.png`) is drawn facing right and
 is 20x12. The player no longer draws it, but it is still the footprint the
 animations are prepared against: a 90-degree rotation makes it exactly match the
-12x20 collision box, and the 20x16 animation frames keep their paws on the same
-line.
+12x20 collision box, and the animation frames keep their paws on the same line.
+
+The cat is hand-drawn, so its frames are prepared at **4x** (80x64) to stay crisp
+on high-resolution displays. The `AnimatedSprite2D` on the player and ghosts is
+scaled by **0.25** so the footprint is still the 20x16 logical size. If you push
+the display resolution much higher, regenerate at a larger `--scale` and update
+the sprite scale to match.
 
 ### Cat animation frames
 
@@ -345,10 +352,10 @@ Both cycles live in `resources/cat_sprite_frames.tres`: `idle` is the 9-frame
 idle cycle and `walk` is the 10 hand-drawn walk frames. To replace or add frames:
 
 1. Put the source PNGs in `assets/sprites/cat_<state>_anim/`, drawn facing right.
-2. Run `python3 tools/prepare_cat_animation.py <state>` (e.g. `walk`). It crops
-   the transparent padding, scales every frame by the same factor, and writes
-   20x16 frames to `assets/sprites/cat_<state>/` with 2 px under the paws so the
-   feet line up with the graybox sprite.
+2. Run `python3 tools/prepare_cat_animation.py <state> --scale 4` (e.g. `walk`).
+   It crops the transparent padding, scales every frame by the same factor, and
+   writes **80x64** frames to `assets/sprites/cat_<state>/` with 8 px under the
+   paws so the feet line up with the graybox sprite.
    Add `--align shared` when the body stays put and only a limb moves (the idle
    cycle swishes the tail): every frame is then cropped with one common window,
    so the body cannot drift sideways as the limb changes the frame's width.
@@ -388,6 +395,10 @@ run.
 Everything is exported on the `Pseudo3D` node, so tune it in the Inspector:
 camera pitch/distance, terrain depth/colour, floor size/tint/fade, noise,
 ambient, sun, fill light, player light and particles.
+
+The 3D is rendered at **4x** the room size (`Pseudo3D.render_scale`) and scaled
+back down, so it stays crisp at the 1920x1080 window; lower it for weaker
+hardware.
 
 ### Floor texture
 

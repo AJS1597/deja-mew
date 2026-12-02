@@ -14,9 +14,14 @@ whose body stays put and only one limb moves (an idle where the tail swishes),
 that makes the body drift sideways as the limb changes the frame's width; pass
 `--align shared` to crop every frame with one common window instead.
 
+`--scale N` multiplies the output canvas (and padding) by N, e.g. `--scale 4`
+writes 80x64 frames for higher-resolution displays. The in-game sprite is then
+scaled by 1/N so its footprint is unchanged.
+
 Usage:
     python3 tools/prepare_cat_animation.py walk
     python3 tools/prepare_cat_animation.py idle --align shared
+    python3 tools/prepare_cat_animation.py walk --scale 4
 """
 
 import argparse
@@ -27,11 +32,15 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "assets" / "sprites"
 
+## Base (1x) frame size and the transparent padding under the paws.
 CANVAS = (20, 16)
 BOTTOM_PAD = 2
 
 
-def prepare(state: str, align: str = "center") -> None:
+def prepare(state: str, align: str = "center", scale_factor: int = 1) -> None:
+    canvas = (CANVAS[0] * scale_factor, CANVAS[1] * scale_factor)
+    bottom_pad = BOTTOM_PAD * scale_factor
+
     source = SPRITES / f"cat_{state}_anim"
     target = SPRITES / f"cat_{state}"
     paths = sorted(source.glob("*.png"))
@@ -49,12 +58,12 @@ def prepare(state: str, align: str = "center") -> None:
         bboxes.append(bbox)
 
     # One scale for the whole set, limited by the tallest and widest frame.
-    content_width = CANVAS[0]
-    content_height = CANVAS[1] - BOTTOM_PAD
+    content_width = canvas[0]
+    content_height = canvas[1] - bottom_pad
     if align == "shared":
         # One crop window for every frame, so the frames keep their relative
-        # positions and a still body cannot drift. Keep a pixel of side margin
-        # because the outermost frame now fills the window.
+        # positions and a still body cannot drift. Keep a margin of a base pixel
+        # (scaled) because the outermost frame now fills the window.
         window = (
             min(bbox[0] for bbox in bboxes),
             min(bbox[1] for bbox in bboxes),
@@ -62,7 +71,7 @@ def prepare(state: str, align: str = "center") -> None:
             max(bbox[3] for bbox in bboxes),
         )
         images = [image.crop(window) for image in images]
-        content_width -= 2
+        content_width -= 2 * scale_factor
     else:
         images = [image.crop(bbox) for image, bbox in zip(images, bboxes)]
 
@@ -77,23 +86,25 @@ def prepare(state: str, align: str = "center") -> None:
             max(1, round(image.width * scale)),
             max(1, round(image.height * scale)),
         )
-        frame = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
+        frame = Image.new("RGBA", canvas, (0, 0, 0, 0))
         scaled = image.resize(size, Image.LANCZOS)
         frame.paste(
             scaled,
             (
-                (CANVAS[0] - size[0]) // 2,
-                CANVAS[1] - BOTTOM_PAD - size[1],
+                (canvas[0] - size[0]) // 2,
+                canvas[1] - bottom_pad - size[1],
             ),
         )
         out = target / f"cat_{state}_{index:02d}.png"
         frame.save(out)
-        print(f"wrote {out.relative_to(ROOT)}")
+        print(f"wrote {out.relative_to(ROOT)} ({size[0]}x{size[1]} in {canvas[0]}x{canvas[1]})")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Prepare cat animation frames.")
     parser.add_argument("state", nargs="?", default="walk")
     parser.add_argument("--align", choices=("center", "shared"), default="center")
+    parser.add_argument("--scale", type=int, default=1,
+                        help="output canvas multiplier (e.g. 4 -> 80x64 frames)")
     args = parser.parse_args()
-    prepare(args.state, args.align)
+    prepare(args.state, args.align, args.scale)
