@@ -54,6 +54,9 @@ const ANIM_WALK := &"walk"
 @export var walk_speed_threshold: float = 10.0
 ## Playback speed of the idle animation, in frames per second.
 @export var idle_fps: float = 6.0
+## Vertical offset (logical px) of the on-all-fours sprite so the paws rest on
+## the floor line. 4.0 is flush with the bottom of the 12x20 hitbox.
+@export var ground_offset_px: float = 4.0
 
 var facing: int = 1
 var dashes_left: int = 1
@@ -296,12 +299,11 @@ func _face_direction(direction: Vector2) -> void:
 		sprite.flip_h = false
 		sprite.rotation = angle
 
-	# The on-all-fours frames are shorter than the 12x20 hitbox. Lower them
-	# while horizontal so their feet sit on the bottom of the hitbox. The 20x16
-	# idle and walk frames (2 px of padding under the paws) share the same foot
-	# line at this offset.
-	var ground_offset := 4.0 if absf(normalized.y) < 0.01 else 0.0
-	sprite.position = Vector2(0.0, ground_offset)
+	# The on-all-fours frames are shorter than the 12x20 hitbox. Offset them
+	# while horizontal so their feet sit on the bottom of the hitbox (see
+	# `ground_offset_px`). The idle and walk frames share the same foot line.
+	var offset := ground_offset_px if absf(normalized.y) < 0.01 else 0.0
+	sprite.position = Vector2(0.0, offset)
 
 
 ## Called by the level on respawn/death. Clears all transient movement state.

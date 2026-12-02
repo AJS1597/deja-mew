@@ -16,6 +16,10 @@ const ROOM := Vector2(512.0, 288.0)
 const TILE := 16.0
 ## Top of the bottom border row: the surface the player stands on.
 const GROUND_2D_Y := 272.0
+## Foot offset the Player uses to sit flush with the 2D floor line. The tilted
+## orthographic floor projects a little higher than that line, so the cat is
+## lifted by the difference to look like it stands on the floor, not the wall.
+const PLAYER_GROUND_OFFSET := 4.0
 
 @export var tilemap_path: NodePath = ^"../Solid"
 ## Turn the 3D backdrop off (2D only). Also switchable project-wide through the
@@ -122,6 +126,20 @@ func _apply_enabled() -> void:
 	viewport.render_target_update_mode = (
 		SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 	)
+	_align_player_to_floor(active)
+
+
+## Lifts the cat by however much the 3D floor projects above the 2D floor line,
+## so its paws land on the floor instead of the extruded wall face. With the 3D
+## off, the plain 2D foot offset is restored.
+func _align_player_to_floor(active: bool) -> void:
+	if not (_player is Player):
+		return
+	var offset := PLAYER_GROUND_OFFSET
+	if active:
+		var pitch := deg_to_rad(camera_pitch_degrees)
+		offset -= (GROUND_2D_Y - ROOM.y * 0.5) * (1.0 - cos(pitch))
+	(_player as Player).ground_offset_px = offset
 
 
 func _process(_delta: float) -> void:

@@ -378,6 +378,11 @@ Each level instances `scenes/world3d/pseudo_3d.tscn`. At runtime it:
    orthographic camera has a soft horizon.
 3. Renders the result into a `SubViewport` shown *behind* the 2D canvas.
 
+Because the camera is tilted, the 3D floor projects a few pixels higher than the
+2D floor line. `Pseudo3D` lifts the cat by that amount (`Player.ground_offset_px`)
+so it stands on the floor rather than the extruded wall face, and restores the
+flush offset when the 3D is turned off.
+
 The 2D game — player, ghosts, buttons, doors, platforms, hazards, HUD — is drawn
 on top and is completely unchanged, so the 3D is purely visual depth, lighting
 and atmosphere. Edit a level's tilemap in the GUI as always; the 3D rebuilds on
