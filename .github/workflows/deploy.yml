@@ -55,7 +55,9 @@ jobs:
         run: ./godot --headless --path . --import
 
       - name: Export web build
-        run: ./godot --headless --path . --export-release "Web" build/web/index.html
+        run: |
+          mkdir -p build/web
+          ./godot --headless --path . --export-release "Web" build/web/index.html
 
       - name: Disable Jekyll processing
         run: touch build/web/.nojekyll
