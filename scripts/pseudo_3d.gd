@@ -113,8 +113,8 @@ var _entities: Node3D
 var _mirrors: Dictionary = {}
 
 ## How far in front of the play plane 2D visuals are placed in 3D, so they draw
-## over the terrain instead of z-fighting with its front face.
-const ENTITY_Z := 0.0
+## over the terrain without z-fighting while still being depth-tested and fogged.
+const ENTITY_Z := 0.5
 
 
 func _ready() -> void:
@@ -200,10 +200,6 @@ func _make_mirror(visual: Node2D) -> Node3D:
 		sprite.pixel_size = 1.0
 		sprite.shaded = false
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		# Sprites sit in the play plane with the terrain, so skip depth testing
-		# to stop the terrain's faces clipping through them.
-		sprite.no_depth_test = true
-		sprite.render_priority = 1
 		_entities.add_child(sprite)
 		return sprite
 
@@ -212,7 +208,6 @@ func _make_mirror(visual: Node2D) -> Node3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = polygon.color
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.no_depth_test = true
 	mesh.material_override = material
 	mesh.mesh = _polygon_mesh(polygon.polygon)
 	_entities.add_child(mesh)
