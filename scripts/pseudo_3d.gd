@@ -75,7 +75,7 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var sun_energy: float = 1.05
 @export var sun_rotation_degrees: Vector3 = Vector3(-52.0, -38.0, 0.0)
 @export var sun_shadows: bool = false
-@export var fog_enabled: bool = true
+@export var fog_enabled: bool = false
 @export var fog_color: Color = Color(0.10, 0.12, 0.17, 1.0)
 @export var fog_density: float = 0.0011
 @export var glow_enabled: bool = true
@@ -114,11 +114,28 @@ var _mirrors: Dictionary = {}
 
 ## How far in front of the play plane 2D visuals are placed in 3D, so they draw
 ## over the terrain without z-fighting while still being depth-tested and fogged.
+## Camera view presets, selected with the number keys. Each entry is
+## (yaw, pitch) in degrees. 0 is front-on; 1-4 look from the left, 6-9 from the
+## right, and 5 is the middle front-on but pitched down.
+const VIEWS := [
+	Vector2(0.0, 0.0),    # 0 front-on
+	Vector2(-40.0, 0.0),  # 1 left, level
+	Vector2(-40.0, 25.0), # 2 left, pitched
+	Vector2(-20.0, 0.0),  # 3 left-near, level
+	Vector2(-20.0, 25.0), # 4 left-near, pitched
+	Vector2(0.0, 20.0),   # 5 middle, pitched
+	Vector2(20.0, 25.0),  # 6 right-near, pitched
+	Vector2(20.0, 0.0),   # 7 right-near, level
+	Vector2(40.0, 25.0),  # 8 right, pitched
+	Vector2(40.0, 0.0),   # 9 right, level
+]
+
 const ENTITY_Z := 0.5
 
 
 func _ready() -> void:
 	_tilemap = get_node_or_null(tilemap_path) as TileMapLayer
+	set_process_unhandled_input(true)
 	viewport.size = Vector2i(int(ROOM.x * render_scale), int(ROOM.y * render_scale))
 	display.texture = viewport.get_texture()
 	display.scale = Vector2.ONE / render_scale
@@ -198,6 +215,7 @@ func _make_mirror(visual: Node2D) -> Node3D:
 	if visual is AnimatedSprite2D:
 		var sprite := Sprite3D.new()
 		sprite.pixel_size = 1.0
+		sprite.shaded = false
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		_entities.add_child(sprite)
 		return sprite
@@ -338,6 +356,27 @@ func _place_camera() -> void:
 	camera.look_at(target, Vector3.UP)
 	camera.near = 1.0
 	camera.far = camera_distance + floor_length + 3000.0
+
+
+## Switches to one of the camera view presets (number keys 0-9).
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	var number := (event as InputEventKey).keycode - KEY_0
+	if number < 0 or number >= VIEWS.size():
+		return
+	apply_view(number)
+	get_viewport().set_input_as_handled()
+
+
+## Applies view preset [param index] (0-9) and re-places the camera.
+func apply_view(index: int) -> void:
+	if index < 0 or index >= VIEWS.size():
+		return
+	var view: Vector2 = VIEWS[index]
+	camera_yaw_degrees = view.x
+	camera_pitch_degrees = view.y
+	_place_camera()
 
 
 func _build_floor() -> void:
