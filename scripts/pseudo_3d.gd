@@ -32,8 +32,8 @@ const PLAYER_GROUND_OFFSET := 4.0
 
 @export_group("Camera")
 @export var ortho_size: float = 288.0
-@export var camera_pitch_degrees: float = 18.0
-@export var camera_yaw_degrees: float = 0.0
+@export var camera_pitch_degrees: float = 26.0
+@export var camera_yaw_degrees: float = 24.0
 @export var camera_distance: float = 420.0
 @export var camera_x_shift: float = 0.0
 @export var camera_y_shift: float = 0.0
@@ -100,6 +100,12 @@ var _player: Node2D
 var _player_light: OmniLight3D
 var _floor_mesh: MeshInstance3D
 var _tilemap: TileMapLayer
+var _entities: Node3D
+var _mirrors: Dictionary = {}
+
+## How far in front of the play plane 2D visuals are placed in 3D, so they draw
+## over the terrain instead of z-fighting with its front face.
+const ENTITY_Z := 1.0
 
 
 func _ready() -> void:
@@ -111,6 +117,9 @@ func _ready() -> void:
 	_place_camera()
 	_build_floor()
 	_build_terrain()
+	_entities = Node3D.new()
+	_entities.name = "Entities"
+	viewport.add_child(_entities)
 	_find_player()
 	_setup_player_light()
 	_setup_fill_light()
@@ -136,6 +145,109 @@ func _apply_enabled() -> void:
 	if _tilemap != null:
 		_tilemap.visible = not (active and hide_2d_tiles)
 	_align_player_to_floor(active)
+	if not active:
+		_release_mirrors()
+
+
+## Mirrors the level's flat 2D visuals (the player, ghosts and the polygon
+## objects) into the 3D scene as sprites/quads so the whole diorama shares one
+## camera, then hides the 2D originals. Collision and logic are untouched.
+func _sync_entities() -> void:
+	if _entities == null or not display.visible:
+		return
+	var level := get_parent()
+	if level == null:
+		return
+
+	var visuals: Array[Node2D] = []
+	_collect_visuals(level, visuals)
+
+	for source in _mirrors.keys():
+		if not is_instance_valid(source) or not visuals.has(source):
+			(_mirrors[source] as Node3D).queue_free()
+			_mirrors.erase(source)
+
+	for visual in visuals:
+		if not _mirrors.has(visual):
+			_mirrors[visual] = _make_mirror(visual)
+			visual.visible = false
+		_update_mirror(visual, _mirrors[visual])
+
+
+func _collect_visuals(node: Node, out: Array[Node2D]) -> void:
+	if node is AnimatedSprite2D or node is Polygon2D:
+		out.append(node)
+		return
+	for child in node.get_children():
+		if child is SubViewport:
+			continue
+		_collect_visuals(child, out)
+
+
+func _make_mirror(visual: Node2D) -> Node3D:
+	if visual is AnimatedSprite2D:
+		var sprite := Sprite3D.new()
+		sprite.pixel_size = 1.0
+		sprite.shaded = false
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_entities.add_child(sprite)
+		return sprite
+
+	var polygon := visual as Polygon2D
+	var mesh := MeshInstance3D.new()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = polygon.color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material_override = material
+	mesh.mesh = _polygon_mesh(polygon.polygon)
+	_entities.add_child(mesh)
+	return mesh
+
+
+func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
+	var gt := visual.global_transform
+	var flip := -1.0 if (visual is AnimatedSprite2D and (visual as AnimatedSprite2D).flip_h) else 1.0
+
+	var basis := Basis()
+	basis.x = Vector3(gt.x.x, -gt.x.y, 0.0) * flip
+	basis.y = Vector3(-gt.y.x, gt.y.y, 0.0)
+	basis.z = Vector3(0.0, 0.0, 1.0)
+	mirror.transform = Transform3D(basis, Vector3(gt.origin.x, -gt.origin.y, ENTITY_Z))
+
+	if visual is AnimatedSprite2D:
+		var animated := visual as AnimatedSprite2D
+		if animated.sprite_frames != null:
+			(mirror as Sprite3D).texture = animated.sprite_frames.get_frame_texture(
+				animated.animation, animated.frame
+			)
+
+
+func _polygon_mesh(polygon: PackedVector2Array) -> Mesh:
+	var indices := Geometry2D.triangulate_polygon(polygon)
+	if indices.is_empty() or polygon.is_empty():
+		return null
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for point in polygon:
+		vertices.append(Vector3(point.x, -point.y, 0.0))
+		normals.append(Vector3(0.0, 0.0, 1.0))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _release_mirrors() -> void:
+	for source in _mirrors.keys():
+		if is_instance_valid(source):
+			(source as CanvasItem).visible = true
+		if is_instance_valid(_mirrors[source]):
+			(_mirrors[source] as Node).queue_free()
+	_mirrors.clear()
 
 
 ## Lifts the cat by however much the 3D floor projects above the 2D floor line,
@@ -154,6 +266,7 @@ func _align_player_to_floor(active: bool) -> void:
 func _process(_delta: float) -> void:
 	if _player_light != null and _player != null and is_instance_valid(_player):
 		_player_light.position = _to_3d(_player.global_position) + player_light_offset
+	_sync_entities()
 
 
 ## Rebuilds the generated geometry from the tilemap. Call after editing tiles.
