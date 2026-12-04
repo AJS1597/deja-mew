@@ -40,11 +40,10 @@ const PLAYER_GROUND_OFFSET := 4.0
 
 @export_group("Terrain")
 @export var terrain_depth: float = 34.0
-## Diagonal extrusion per unit of depth, for a fake 3/4 look. The tiles' front
-## faces stay aligned with the 2D art; only the extruded part leans.
-## (0, 0) extrudes straight back; negative x leans the blocks up and to the left.
-@export var terrain_skew: Vector2 = Vector2(0.0, 0.0)
-@export var terrain_color: Color = Color(0.56, 0.60, 0.66, 1.0)
+## Hide the 2D TileMapLayer's rendering while the textured 3D terrain is shown
+## (collision is unaffected) so the 3D mesh is the visible level.
+@export var hide_2d_tiles: bool = true
+@export var terrain_color: Color = Color(0.86, 0.88, 0.86, 1.0)
 @export var terrain_roughness: float = 0.9
 
 @export_group("Floor")
@@ -100,10 +99,11 @@ const PLAYER_GROUND_OFFSET := 4.0
 var _player: Node2D
 var _player_light: OmniLight3D
 var _floor_mesh: MeshInstance3D
-var _terrain_mesh: MultiMeshInstance3D
+var _tilemap: TileMapLayer
 
 
 func _ready() -> void:
+	_tilemap = get_node_or_null(tilemap_path) as TileMapLayer
 	viewport.size = Vector2i(int(ROOM.x * render_scale), int(ROOM.y * render_scale))
 	display.texture = viewport.get_texture()
 	display.scale = Vector2.ONE / render_scale
@@ -131,6 +131,10 @@ func _apply_enabled() -> void:
 	viewport.render_target_update_mode = (
 		SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 	)
+	if _tilemap == null:
+		_tilemap = get_node_or_null(tilemap_path) as TileMapLayer
+	if _tilemap != null:
+		_tilemap.visible = not (active and hide_2d_tiles)
 	_align_player_to_floor(active)
 
 
@@ -272,8 +276,46 @@ func _build_terrain() -> void:
 	if cells.is_empty():
 		return
 
-	# Greedy-merge the tiles into rectangles so the extruded slabs are solid
-	# blocks instead of one leaning box per tile (which sawtooths on walls).
+	var tile_set := layer.tile_set
+	var tile_size := Vector2(tile_set.tile_size) if tile_set != null else Vector2(TILE, TILE)
+
+	# Group cells by tile type (source + atlas coords) so each type is meshed
+	# once and textured with its own atlas region.
+	var groups: Dictionary = {}
+	for cell in cells:
+		var source_id := layer.get_cell_source_id(cell)
+		if source_id < 0:
+			continue
+		var coords := layer.get_cell_atlas_coords(cell)
+		var key := Vector3i(source_id, coords.x, coords.y)
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(cell)
+
+	for key in groups:
+		_build_tile_group(layer, key, groups[key], tile_size)
+
+
+## Builds one textured mesh for a single tile type, greedy-merged into boxes.
+func _build_tile_group(layer: TileMapLayer, key: Vector3i, cells: Array, tile_size: Vector2) -> void:
+	var rects := _merge_rects(cells)
+	if rects.is_empty():
+		return
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for rect in rects:
+		_add_rect_box(st, rect, tile_size)
+
+	var instance := MeshInstance3D.new()
+	instance.name = "Terrain_%d_%d_%d" % [key.x, key.y, key.z]
+	instance.mesh = st.commit()
+	instance.material_override = _make_tile_material(layer, key)
+	generated.add_child(instance)
+
+
+## Greedy-merges cells into as few rectangles as possible.
+func _merge_rects(cells: Array) -> Array[Rect2i]:
 	var used: Dictionary = {}
 	for cell in cells:
 		used[cell] = true
@@ -303,51 +345,96 @@ func _build_terrain() -> void:
 			for dx in width:
 				visited[Vector2i(cell.x + dx, cell.y + dy)] = true
 		rects.append(Rect2i(cell.x, cell.y, width, height))
-
-	# Unit cube; the per-instance basis scales it to each rect and shears it.
-	var box := BoxMesh.new()
-	box.size = Vector3.ONE
-
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = box
-	multimesh.instance_count = rects.size()
-
-	# Shear the extrusion so the blocks lean up and sideways (fake 3/4) while
-	# their front faces stay axis-aligned with the 2D tile art.
-	var direction := Vector3(terrain_skew.x, terrain_skew.y, -1.0).normalized()
-	var offset := layer.position
-
-	for index in rects.size():
-		var rect: Rect2i = rects[index]
-		var top_left: Vector2 = offset + layer.map_to_local(rect.position)
-		var bottom_right: Vector2 = offset + layer.map_to_local(
-			rect.position + rect.size - Vector2i.ONE
-		)
-		var center := (top_left + bottom_right) * 0.5
-		var front := Vector3(center.x, -center.y, 0.0)
-
-		var basis := Basis()
-		basis.x = Vector3(rect.size.x * TILE, 0.0, 0.0)
-		basis.y = Vector3(0.0, rect.size.y * TILE, 0.0)
-		basis.z = direction * terrain_depth
-		multimesh.set_instance_transform(
-			index,
-			Transform3D(basis, front + direction * (terrain_depth * 0.5))
-		)
-
-	_terrain_mesh = MultiMeshInstance3D.new()
-	_terrain_mesh.name = "Terrain"
-	_terrain_mesh.multimesh = multimesh
-	_terrain_mesh.material_override = _make_terrain_material()
-	generated.add_child(_terrain_mesh)
+	return rects
 
 
-func _make_terrain_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = terrain_color
-	material.roughness = terrain_roughness
-	material.metallic = 0.0
+## Adds a textured box for one merged rectangle. X/Y stay aligned with the 2D
+## room (1 unit = 1 px); the box extrudes straight back by terrain_depth.
+## Every face is wound clockwise as seen from outside, so no face is culled or
+## gets its normal flipped by Godot.
+func _add_rect_box(st: SurfaceTool, rect: Rect2i, tile_size: Vector2) -> void:
+	var x0 := rect.position.x * tile_size.x
+	var x1 := (rect.position.x + rect.size.x) * tile_size.x
+	var top := -rect.position.y * tile_size.y
+	var bottom := -(rect.position.y + rect.size.y) * tile_size.y
+	var front := 0.0
+	var back := -terrain_depth
+
+	var w := float(rect.size.x)
+	var h := float(rect.size.y)
+	var d := terrain_depth / tile_size.y
+
+	# front (+Z)
+	_add_quad(st, Vector3(x0, bottom, front), Vector3(x0, top, front),
+		Vector3(x1, top, front), Vector3(x1, bottom, front), Vector3(0, 0, 1),
+		Vector2(0, h), Vector2(0, 0), Vector2(w, 0), Vector2(w, h))
+	# back (-Z)
+	_add_quad(st, Vector3(x1, bottom, back), Vector3(x1, top, back),
+		Vector3(x0, top, back), Vector3(x0, bottom, back), Vector3(0, 0, -1),
+		Vector2(0, h), Vector2(0, 0), Vector2(w, 0), Vector2(w, h))
+	# top (+Y)
+	_add_quad(st, Vector3(x0, top, back), Vector3(x1, top, back),
+		Vector3(x1, top, front), Vector3(x0, top, front), Vector3(0, 1, 0),
+		Vector2(0, 0), Vector2(w, 0), Vector2(w, d), Vector2(0, d))
+	# bottom (-Y)
+	_add_quad(st, Vector3(x0, bottom, front), Vector3(x1, bottom, front),
+		Vector3(x1, bottom, back), Vector3(x0, bottom, back), Vector3(0, -1, 0),
+		Vector2(0, h), Vector2(w, h), Vector2(w, 0), Vector2(0, 0))
+	# left (-X)
+	_add_quad(st, Vector3(x0, bottom, front), Vector3(x0, bottom, back),
+		Vector3(x0, top, back), Vector3(x0, top, front), Vector3(-1, 0, 0),
+		Vector2(0, h), Vector2(d, h), Vector2(d, 0), Vector2(0, 0))
+	# right (+X)
+	_add_quad(st, Vector3(x1, bottom, back), Vector3(x1, bottom, front),
+		Vector3(x1, top, front), Vector3(x1, top, back), Vector3(1, 0, 0),
+		Vector2(0, h), Vector2(d, h), Vector2(d, 0), Vector2(0, 0))
+
+
+func _add_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
+		normal: Vector3, ua: Vector2, ub: Vector2, uc: Vector2, ud: Vector2) -> void:
+	st.set_normal(normal)
+	st.set_uv(ua)
+	st.add_vertex(a)
+	st.set_normal(normal)
+	st.set_uv(ub)
+	st.add_vertex(b)
+	st.set_normal(normal)
+	st.set_uv(uc)
+	st.add_vertex(c)
+	st.set_normal(normal)
+	st.set_uv(ua)
+	st.add_vertex(a)
+	st.set_normal(normal)
+	st.set_uv(uc)
+	st.add_vertex(c)
+	st.set_normal(normal)
+	st.set_uv(ud)
+	st.add_vertex(d)
+
+
+func _make_tile_material(layer: TileMapLayer, key: Vector3i) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scenes/world3d/tile_terrain.gdshader")
+	material.set_shader_parameter("tint", Vector3(terrain_color.r, terrain_color.g, terrain_color.b))
+	material.set_shader_parameter("roughness_value", terrain_roughness)
+
+	var tile_set := layer.tile_set
+	if tile_set == null:
+		return material
+	var source := tile_set.get_source(key.x) as TileSetAtlasSource
+	if source == null or source.texture == null:
+		return material
+
+	var atlas_size := Vector2(source.texture.get_size())
+	var region := Vector2(source.get_texture_region_size())
+	var origin := Vector2(key.y, key.z) * region
+	material.set_shader_parameter("atlas", source.texture)
+	material.set_shader_parameter("region", Vector4(
+		origin.x / atlas_size.x,
+		origin.y / atlas_size.y,
+		region.x / atlas_size.x,
+		region.y / atlas_size.y
+	))
 	return material
 
 
