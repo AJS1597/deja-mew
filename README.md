@@ -380,8 +380,8 @@ the shared SpriteFrames when the player is ready.
 
 Each level instances `scenes/world3d/pseudo_3d.tscn`. At runtime it:
 
-1. Reads the level's `Solid` `TileMapLayer` and extrudes every solid tile into a
-   3D box.
+1. Reads the level's `Solid` `TileMapLayer`, greedily merges the tiles into
+   rectangles, and extrudes each into a 3D slab.
 2. Places a large textured **floor** plane at the ground line, extending far
    behind and to the sides of the room, and fades it out with distance so the
    orthographic camera has a soft horizon.
@@ -391,6 +391,11 @@ Because the camera is tilted, the 3D floor projects a few pixels higher than the
 2D floor line. `Pseudo3D` lifts the cat by that amount (`Player.ground_offset_px`)
 so it stands on the floor rather than the extruded wall face, and restores the
 flush offset when the 3D is turned off.
+
+The terrain slabs extrude **diagonally** (`Pseudo3D.terrain_skew`, default
+`(0.5, 0.5)`) — back + up + sideways — so the blocks lean for a fake 3/4 look
+while their front faces stay aligned with the 2D tile art. Set `terrain_skew` to
+`(0, 0)` for a straight-back extrusion.
 
 The 2D game — player, ghosts, buttons, doors, platforms, hazards, HUD — is drawn
 on top and is completely unchanged, so the 3D is purely visual depth, lighting

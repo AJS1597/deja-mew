@@ -39,6 +39,10 @@ const PLAYER_GROUND_OFFSET := 4.0
 
 @export_group("Terrain")
 @export var terrain_depth: float = 34.0
+## Diagonal extrusion per unit of depth, for a fake 3/4 look. The tiles' front
+## faces stay aligned with the 2D art; only the extruded part leans.
+## (0, 0) extrudes straight back; larger values lean the blocks up and sideways.
+@export var terrain_skew: Vector2 = Vector2(0.5, 0.5)
 @export var terrain_color: Color = Color(0.56, 0.60, 0.66, 1.0)
 @export var terrain_roughness: float = 0.9
 
@@ -262,20 +266,68 @@ func _build_terrain() -> void:
 	if cells.is_empty():
 		return
 
+	# Greedy-merge the tiles into rectangles so the extruded slabs are solid
+	# blocks instead of one leaning box per tile (which sawtooths on walls).
+	var used: Dictionary = {}
+	for cell in cells:
+		used[cell] = true
+	var visited: Dictionary = {}
+	var rects: Array[Rect2i] = []
+	var ordered := cells.duplicate()
+	ordered.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return a.y < b.y or (a.y == b.y and a.x < b.x)
+	)
+	for cell in ordered:
+		if visited.has(cell):
+			continue
+		var width := 1
+		while used.has(Vector2i(cell.x + width, cell.y)) and not visited.has(Vector2i(cell.x + width, cell.y)):
+			width += 1
+		var height := 1
+		while true:
+			var full := true
+			for dx in width:
+				if not used.has(Vector2i(cell.x + dx, cell.y + height)):
+					full = false
+					break
+			if not full:
+				break
+			height += 1
+		for dy in height:
+			for dx in width:
+				visited[Vector2i(cell.x + dx, cell.y + dy)] = true
+		rects.append(Rect2i(cell.x, cell.y, width, height))
+
+	# Unit cube; the per-instance basis scales it to each rect and shears it.
 	var box := BoxMesh.new()
-	box.size = Vector3(TILE, TILE, terrain_depth)
+	box.size = Vector3.ONE
 
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = box
-	multimesh.instance_count = cells.size()
+	multimesh.instance_count = rects.size()
 
+	# Shear the extrusion so the blocks lean up and sideways (fake 3/4) while
+	# their front faces stay axis-aligned with the 2D tile art.
+	var direction := Vector3(terrain_skew.x, terrain_skew.y, -1.0).normalized()
 	var offset := layer.position
-	for index in cells.size():
-		var center_2d: Vector2 = offset + layer.map_to_local(cells[index])
+
+	for index in rects.size():
+		var rect: Rect2i = rects[index]
+		var top_left: Vector2 = offset + layer.map_to_local(rect.position)
+		var bottom_right: Vector2 = offset + layer.map_to_local(
+			rect.position + rect.size - Vector2i.ONE
+		)
+		var center := (top_left + bottom_right) * 0.5
+		var front := Vector3(center.x, -center.y, 0.0)
+
+		var basis := Basis()
+		basis.x = Vector3(rect.size.x * TILE, 0.0, 0.0)
+		basis.y = Vector3(0.0, rect.size.y * TILE, 0.0)
+		basis.z = direction * terrain_depth
 		multimesh.set_instance_transform(
 			index,
-			Transform3D(Basis(), Vector3(center_2d.x, -center_2d.y, -terrain_depth * 0.5))
+			Transform3D(basis, front + direction * (terrain_depth * 0.5))
 		)
 
 	_terrain_mesh = MultiMeshInstance3D.new()
