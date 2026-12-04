@@ -392,10 +392,11 @@ Because the camera is tilted, the 3D floor projects a few pixels higher than the
 so it stands on the floor rather than the extruded wall face, and restores the
 flush offset when the 3D is turned off.
 
-The terrain slabs extrude **diagonally** (`Pseudo3D.terrain_skew`, default
-`(-0.5, 0.5)`) — back + up + to the left — so the blocks lean for a fake 3/4 look
-while their front faces stay aligned with the 2D tile art. Set `terrain_skew` to
-`(0, 0)` for a straight-back extrusion.
+By default the terrain slabs extrude **straight back** (`Pseudo3D.terrain_skew`
+= `(0, 0)`). A non-zero `terrain_skew` leans them diagonally for a fake 3/4
+effect — their front faces stay aligned with the 2D tile art. There is also a
+`camera_yaw_degrees` knob, but a yaw tilts the flat play area, so it is left at
+`0` by default.
 
 The 2D game — player, ghosts, buttons, doors, platforms, hazards, HUD — is drawn
 on top and is completely unchanged, so the 3D is purely visual depth, lighting

@@ -33,6 +33,7 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export_group("Camera")
 @export var ortho_size: float = 288.0
 @export var camera_pitch_degrees: float = 18.0
+@export var camera_yaw_degrees: float = 0.0
 @export var camera_distance: float = 420.0
 @export var camera_x_shift: float = 0.0
 @export var camera_y_shift: float = 0.0
@@ -42,7 +43,7 @@ const PLAYER_GROUND_OFFSET := 4.0
 ## Diagonal extrusion per unit of depth, for a fake 3/4 look. The tiles' front
 ## faces stay aligned with the 2D art; only the extruded part leans.
 ## (0, 0) extrudes straight back; negative x leans the blocks up and to the left.
-@export var terrain_skew: Vector2 = Vector2(-0.5, 0.5)
+@export var terrain_skew: Vector2 = Vector2(0.0, 0.0)
 @export var terrain_color: Color = Color(0.56, 0.60, 0.66, 1.0)
 @export var terrain_roughness: float = 0.9
 
@@ -194,8 +195,13 @@ func _configure_environment() -> void:
 
 func _place_camera() -> void:
 	var pitch := deg_to_rad(camera_pitch_degrees)
+	var yaw := deg_to_rad(camera_yaw_degrees)
 	var target := Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, 0.0)
-	var direction := Vector3(0.0, -sin(pitch), -cos(pitch))
+	var direction := Vector3(
+		-cos(pitch) * sin(yaw),
+		-sin(pitch),
+		-cos(pitch) * cos(yaw)
+	)
 	var position := target - direction * camera_distance
 	position.x += camera_x_shift
 	position.y += camera_y_shift
@@ -203,7 +209,7 @@ func _place_camera() -> void:
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = ortho_size
 	camera.position = position
-	camera.rotation = Vector3(-pitch, 0.0, 0.0)
+	camera.look_at(target, Vector3.UP)
 	camera.near = 1.0
 	camera.far = camera_distance + floor_length + 3000.0
 
