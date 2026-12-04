@@ -198,7 +198,6 @@ func _make_mirror(visual: Node2D) -> Node3D:
 	if visual is AnimatedSprite2D:
 		var sprite := Sprite3D.new()
 		sprite.pixel_size = 1.0
-		sprite.shaded = false
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		_entities.add_child(sprite)
 		return sprite
