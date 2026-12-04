@@ -59,6 +59,15 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var noise_frequency: float = 0.012
 @export var noise_gradient: float = 0.35
 
+@export_group("Backdrop")
+## A tilted plane behind the level (like the back glass of a cabinet). It is
+## parallel to the play plane, so it tilts with the camera and gives the
+## diorama a solid background instead of the flat 2D sky.
+@export var backdrop_enabled: bool = true
+@export var backdrop_color: Color = Color(0.06, 0.065, 0.08, 1.0)
+## Distance behind the terrain's back faces.
+@export var backdrop_depth_margin: float = 60.0
+
 @export_group("Environment")
 @export var ambient_color: Color = Color(0.38, 0.42, 0.55, 1.0)
 @export var ambient_energy: float = 0.9
@@ -115,6 +124,7 @@ func _ready() -> void:
 	display.scale = Vector2.ONE / render_scale
 	_configure_environment()
 	_place_camera()
+	_build_backdrop()
 	_build_floor()
 	_build_terrain()
 	_entities = Node3D.new()
@@ -348,6 +358,29 @@ func _build_floor() -> void:
 		ROOM.x * 0.5, -GROUND_2D_Y - 1.5, -floor_length * 0.5
 	)
 	generated.add_child(_floor_mesh)
+
+
+func _build_backdrop() -> void:
+	if not backdrop_enabled:
+		return
+
+	# A plane parallel to the play plane, sitting behind the terrain. Because it
+	# shares the play plane's orientation it tilts with the camera, reading as
+	# the back glass of a cabinet rather than a flat 2D sky.
+	var quad := QuadMesh.new()
+	quad.size = Vector2(6000.0, 4000.0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = backdrop_color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	var backdrop := MeshInstance3D.new()
+	backdrop.name = "Backdrop"
+	backdrop.mesh = quad
+	backdrop.material_override = material
+	backdrop.position = Vector3(
+		ROOM.x * 0.5, -ROOM.y * 0.5, -(terrain_depth + backdrop_depth_margin)
+	)
+	generated.add_child(backdrop)
 
 
 func _make_floor_material() -> ShaderMaterial:
