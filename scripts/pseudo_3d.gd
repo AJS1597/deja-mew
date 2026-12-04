@@ -41,8 +41,8 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var terrain_depth: float = 34.0
 ## Diagonal extrusion per unit of depth, for a fake 3/4 look. The tiles' front
 ## faces stay aligned with the 2D art; only the extruded part leans.
-## (0, 0) extrudes straight back; larger values lean the blocks up and sideways.
-@export var terrain_skew: Vector2 = Vector2(0.5, 0.5)
+## (0, 0) extrudes straight back; negative x leans the blocks up and to the left.
+@export var terrain_skew: Vector2 = Vector2(-0.5, 0.5)
 @export var terrain_color: Color = Color(0.56, 0.60, 0.66, 1.0)
 @export var terrain_roughness: float = 0.9
 

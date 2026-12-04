@@ -393,7 +393,7 @@ so it stands on the floor rather than the extruded wall face, and restores the
 flush offset when the 3D is turned off.
 
 The terrain slabs extrude **diagonally** (`Pseudo3D.terrain_skew`, default
-`(0.5, 0.5)`) — back + up + sideways — so the blocks lean for a fake 3/4 look
+`(-0.5, 0.5)`) — back + up + to the left — so the blocks lean for a fake 3/4 look
 while their front faces stay aligned with the 2D tile art. Set `terrain_skew` to
 `(0, 0)` for a straight-back extrusion.
 
