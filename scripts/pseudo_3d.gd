@@ -63,13 +63,25 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var noise_gradient: float = 0.35
 
 @export_group("Backdrop")
-## A tilted plane behind the level (like the back glass of a cabinet). It is
-## parallel to the play plane, so it tilts with the camera and gives the
-## diorama a solid background instead of the flat 2D sky.
-@export var backdrop_enabled: bool = false
-@export var backdrop_color: Color = Color(0.06, 0.065, 0.08, 1.0)
+## A plane behind the level, parallel to the play plane, so it stays the level's
+## "back wall" at every camera angle. Shows the background image.
+@export var backdrop_enabled: bool = true
+@export var background_texture: Texture2D = preload("res://assets/background/background.jpg")
+## How much larger than the room the back wall is, so it still covers the view
+## when the camera is yawed.
+@export var backdrop_scale: float = 1.6
+@export var backdrop_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 ## Distance behind the terrain's back faces.
 @export var backdrop_depth_margin: float = 60.0
+
+@export_group("Clouds")
+## A second plane in front of the back wall that scrolls slowly.
+@export var cloud_texture: Texture2D = preload("res://assets/background/clouds.png")
+@export var cloud_repeats: float = 1.0
+## Texture offsets per second (higher = faster).
+@export var cloud_scroll_speed: float = 0.02
+## How far in front of the back wall the clouds sit.
+@export var cloud_depth_offset: float = 12.0
 
 @export_group("Environment")
 @export var ambient_color: Color = Color(0.38, 0.42, 0.55, 1.0)
@@ -114,6 +126,7 @@ var _floor_mesh: MeshInstance3D
 var _tilemap: TileMapLayer
 var _entities: Node3D
 var _mirrors: Dictionary = {}
+var _cloud_material: StandardMaterial3D
 
 ## How far in front of the play plane 2D visuals are placed in 3D, so they draw
 ## over the terrain without z-fighting while still being depth-tested and fogged.
@@ -293,9 +306,13 @@ func _align_player_to_floor(active: bool) -> void:
 	(_player as Player).ground_offset_px = offset
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _player_light != null and _player != null and is_instance_valid(_player):
 		_player_light.position = _to_3d(_player.global_position) + player_light_offset
+	if _cloud_material != null:
+		_cloud_material.uv1_offset.x = fmod(
+			_cloud_material.uv1_offset.x + cloud_scroll_speed * delta, 1.0
+		)
 	_sync_entities()
 
 
@@ -403,22 +420,48 @@ func _build_backdrop() -> void:
 		return
 
 	# A plane parallel to the play plane, sitting behind the terrain. Because it
-	# shares the play plane's orientation it tilts with the camera, reading as
-	# the back glass of a cabinet rather than a flat 2D sky.
-	var quad := QuadMesh.new()
-	quad.size = Vector2(6000.0, 4000.0)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = backdrop_color
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# shares the play plane's orientation it stays the level's back wall at any
+	# camera angle instead of a flat 2D sky.
+	var size := Vector2(ROOM.x, ROOM.y) * backdrop_scale
+	var depth := terrain_depth + backdrop_depth_margin
 
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = backdrop_color
+	if background_texture != null:
+		material.albedo_texture = background_texture
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+
+	var quad := QuadMesh.new()
+	quad.size = size
 	var backdrop := MeshInstance3D.new()
 	backdrop.name = "Backdrop"
 	backdrop.mesh = quad
 	backdrop.material_override = material
-	backdrop.position = Vector3(
-		ROOM.x * 0.5, -ROOM.y * 0.5, -(terrain_depth + backdrop_depth_margin)
-	)
+	backdrop.position = Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, -depth)
 	generated.add_child(backdrop)
+
+	if cloud_texture == null:
+		return
+
+	# A second plane just in front of the back wall, tiled horizontally and
+	# scrolled over time.
+	var cloud_material := StandardMaterial3D.new()
+	cloud_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cloud_material.albedo_texture = cloud_texture
+	cloud_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	cloud_material.texture_repeat = true
+	cloud_material.uv1_scale = Vector3(maxf(cloud_repeats, 0.01), 1.0, 1.0)
+
+	var cloud_quad := QuadMesh.new()
+	cloud_quad.size = size
+	var clouds := MeshInstance3D.new()
+	clouds.name = "Clouds"
+	clouds.mesh = cloud_quad
+	clouds.material_override = cloud_material
+	clouds.position = Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, -depth + cloud_depth_offset)
+	generated.add_child(clouds)
+	_cloud_material = cloud_material
 
 
 func _make_floor_material() -> ShaderMaterial:
