@@ -32,8 +32,8 @@ const PLAYER_GROUND_OFFSET := 4.0
 
 @export_group("Camera")
 @export var ortho_size: float = 288.0
-@export var camera_pitch_degrees: float = 20.0
-@export var camera_yaw_degrees: float = 0.0
+@export var camera_pitch_degrees: float = 0.0
+@export var camera_yaw_degrees: float = -40.0
 @export var camera_distance: float = 420.0
 @export var camera_x_shift: float = 0.0
 @export var camera_y_shift: float = 0.0
