@@ -69,7 +69,7 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var background_texture: Texture2D = preload("res://assets/background/background.jpg")
 ## How much larger than the room the back wall is, so it still covers the view
 ## when the camera is yawed.
-@export var backdrop_scale: float = 1.6
+@export var backdrop_scale: float = 1.0
 @export var backdrop_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 ## Distance behind the terrain's back faces.
 @export var backdrop_depth_margin: float = 60.0
@@ -153,6 +153,7 @@ func _ready() -> void:
 	_tilemap = get_node_or_null(tilemap_path) as TileMapLayer
 	set_process_unhandled_input(true)
 	viewport.size = Vector2i(int(ROOM.x * render_scale), int(ROOM.y * render_scale))
+	viewport.transparent_bg = false
 	display.texture = viewport.get_texture()
 	display.scale = Vector2.ONE / render_scale
 	_configure_environment()
@@ -341,7 +342,8 @@ func _configure_environment() -> void:
 		sun.shadow_enabled = sun_shadows
 
 	# Clear to transparent so the 2D Background ColorRect shows through.
-	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.0, 0.0, 0.0, 1.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = ambient_color
 	env.ambient_light_energy = ambient_energy
