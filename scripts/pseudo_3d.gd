@@ -32,8 +32,8 @@ const PLAYER_GROUND_OFFSET := 4.0
 
 @export_group("Camera")
 @export var ortho_size: float = 288.0
-@export var camera_pitch_degrees: float = 0.0
-@export var camera_yaw_degrees: float = -40.0
+@export var camera_pitch_degrees: float = 12.0
+@export var camera_yaw_degrees: float = -10.0
 @export var camera_distance: float = 420.0
 @export var camera_x_shift: float = 0.0
 @export var camera_y_shift: float = 0.0
@@ -48,7 +48,7 @@ const PLAYER_GROUND_OFFSET := 4.0
 ## Grass texture drawn on the terrain's upward faces (the pseudo-3D floor).
 @export var top_texture: Texture2D = preload("res://assets/tiles/grass/top_texture.jpg")
 ## How many tiles one repeat of the top texture spans (larger = more zoomed in).
-@export var top_texture_uv_scale: float = 0.5
+@export var top_texture_uv_scale: float = 0.25
 
 @export_group("Floor")
 ## The big ground plane. Off by default now; a scrolling cloud background is
@@ -520,21 +520,29 @@ func _build_terrain() -> void:
 	var tile_set := layer.tile_set
 	var tile_size := Vector2(tile_set.tile_size) if tile_set != null else Vector2(TILE, TILE)
 
-	# Group cells by tile type (source + atlas coords) so each type is meshed
-	# once and textured with its own atlas region.
-	var groups: Dictionary = {}
-	for cell in cells:
-		var source_id := layer.get_cell_source_id(cell)
-		if source_id < 0:
-			continue
-		var coords := layer.get_cell_atlas_coords(cell)
-		var key := Vector3i(source_id, coords.x, coords.y)
-		if not groups.has(key):
-			groups[key] = []
-		groups[key].append(cell)
+	# Every face (walls, floors, ceilings) uses the pure TOP grass texture, so
+	# the whole terrain can be one merged box mesh with a single material.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for rect in _merge_rects(cells):
+		_add_rect_box(st, rect, tile_size)
 
-	for key in groups:
-		_build_tile_group(layer, key, groups[key], tile_size)
+	var instance := MeshInstance3D.new()
+	instance.name = "Terrain"
+	instance.mesh = st.commit()
+	instance.material_override = _make_terrain_material()
+	generated.add_child(instance)
+
+
+func _make_terrain_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(1.0, 1.0, 1.0)
+	material.albedo_texture = top_texture if top_texture != null else _make_noise_texture()
+	material.roughness = terrain_roughness
+	material.texture_repeat = true
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	material.uv1_scale = Vector3(top_texture_uv_scale, top_texture_uv_scale, top_texture_uv_scale)
+	return material
 
 
 ## Builds one textured mesh for a single tile type, greedy-merged into boxes.
