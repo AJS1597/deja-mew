@@ -1,13 +1,89 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://cu46ad0w2j5ki"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_6u67p"]
-[ext_resource type="TileSet" path="res://resources/graybox_tileset.tres" id="2_4h4ws"]
+[ext_resource type="Script" uid="uid://byk18781raq1b" path="res://scripts/level.gd" id="1_6u67p"]
+[ext_resource type="TileSet" uid="uid://w1sh3mqbyrys" path="res://resources/graybox_tileset.tres" id="2_4h4ws"]
 [ext_resource type="PackedScene" path="res://scenes/objects/exit.tscn" id="3_rd35g"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="4_ubdts"]
-[ext_resource type="Script" path="res://scripts/player.gd" id="5_0p0qm"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_ke6ln"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="7_30ggj"]
+[ext_resource type="PackedScene" path="res://scenes/objects/pressure_button.tscn" id="7_ubdts"]
+[ext_resource type="PackedScene" path="res://scenes/objects/door.tscn" id="8_0p0qm"]
+[ext_resource type="Script" uid="uid://bl3sr2pdv511l" path="res://scripts/moving_platform.gd" id="9_ke6ln"]
+[ext_resource type="PackedScene" path="res://scenes/objects/hazard.tscn" id="10_30ggj"]
 [ext_resource type="PackedScene" path="res://scenes/world3d/pseudo_3d.tscn" id="90_pseudo"]
+
+[sub_resource type="Animation" id="Animation_ll65p"]
+resource_name = "Move"
+length = 3.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("PlatformBody:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(0, -64), Vector2(0, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_ubdts"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Hazard:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(240.00002, 120)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_fja67"]
+_data = {
+&"Move": SubResource("Animation_ll65p"),
+&"RESET": SubResource("Animation_ubdts")
+}
+
+[sub_resource type="Animation" id="Animation_18kj7"]
+resource_name = "hazardous platform"
+length = 5.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Hazard:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 5),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(240, 56), Vector2(240, 120)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("PlatformBody:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_p8tmb"]
+_data = {
+&"hazardous platform": SubResource("Animation_18kj7")
+}
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cr5dy"]
+size = Vector2(48, 12)
 
 [node name="Level07" type="Node2D" unique_id=988591841]
 script = ExtResource("1_6u67p")
@@ -21,22 +97,119 @@ offset_bottom = 288.0
 mouse_filter = 2
 color = Color(0.082, 0.09, 0.11, 1)
 
-[node name="Pseudo3D" parent="." instance=ExtResource("90_pseudo")]
+[node name="Pseudo3D" parent="." unique_id=259033067 instance=ExtResource("90_pseudo")]
 
 [node name="Solid" type="TileMapLayer" parent="." unique_id=183669401]
-tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAA4AAAAAAAAAAAAAAA8AAAAAAAAAAAAAABAAAAAAAAAAAAAAABEAAAAAAAAAAAABAAAAAAAAAAAAAAABABEAAAAAAAAAAAACAAAAAAAAAAAAAAACABEAAAAAAAAAAAADAAAAAAAAAAAAAAADABEAAAAAAAAAAAAEAAAAAAAAAAAAAAAEABEAAAAAAAAAAAAFAAAAAAAAAAAAAAAFABEAAAAAAAAAAAAGAAAAAAAAAAAAAAAGABEAAAAAAAAAAAAHAAAAAAAAAAAAAAAHABEAAAAAAAAAAAAIAAAAAAAAAAAAAAAIABEAAAAAAAAAAAAJAAAAAAAAAAAAAAAJABEAAAAAAAAAAAAKAAAAAAAAAAAAAAAKABEAAAAAAAAAAAALAAAAAAAAAAAAAAALABEAAAAAAAAAAAAMAAAAAAAAAAAAAAAMABEAAAAAAAAAAAANAAAAAAAAAAAAAAANABEAAAAAAAAAAAAOAAAAAAAAAAAAAAAOABEAAAAAAAAAAAAPAAAAAAAAAAAAAAAPABEAAAAAAAAAAAAQAAAAAAAAAAAAAAAQABEAAAAAAAAAAAARAAAAAAAAAAAAAAARABEAAAAAAAAAAAASAAAAAAAAAAAAAAASABEAAAAAAAAAAAATAAAAAAAAAAAAAAATABEAAAAAAAAAAAAUAAAAAAAAAAAAAAAUABEAAAAAAAAAAAAVAAAAAAAAAAAAAAAVABEAAAAAAAAAAAAWAAAAAAAAAAAAAAAWABEAAAAAAAAAAAAXAAAAAAAAAAAAAAAXABEAAAAAAAAAAAAYAAAAAAAAAAAAAAAYABEAAAAAAAAAAAAZAAAAAAAAAAAAAAAZABEAAAAAAAAAAAAaAAAAAAAAAAAAAAAaABEAAAAAAAAAAAAbAAAAAAAAAAAAAAAbABEAAAAAAAAAAAAcAAAAAAAAAAAAAAAcABEAAAAAAAAAAAAdAAAAAAAAAAAAAAAdABEAAAAAAAAAAAAeAAAAAAAAAAAAAAAeABEAAAAAAAAAAAAfAAAAAAAAAAAAAAAfAAEAAAAAAAAAAAAfAAIAAAAAAAAAAAAfAAMAAAAAAAAAAAAfAAQAAAAAAAAAAAAfAAUAAAAAAAAAAAAfAAYAAAAAAAAAAAAfAAcAAAAAAAAAAAAfAAgAAAAAAAAAAAAfAAkAAAAAAAAAAAAfAAoAAAAAAAAAAAAfAAsAAAAAAAAAAAAfAAwAAAAAAAAAAAAfAA0AAAAAAAAAAAAfAA4AAAAAAAAAAAAfAA8AAAAAAAAAAAAfABAAAAAAAAAAAAAfABEAAAAAAAAAAAA=")
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAA4AAAAAAAAAAAAAAA8AAAAAAAAAAAAAABAAAAAAAAAAAAAAABEAAAAAAAAAAAABAAAAAAAAAAAAAAABABEAAAAAAAAAAAACAAAAAAAAAAAAAAACABEAAAAAAAAAAAADAAAAAAAAAAAAAAADABEAAAAAAAAAAAAEAAAAAAAAAAAAAAAEABEAAAAAAAAAAAAFAAAAAAAAAAAAAAAFABEAAAAAAAAAAAAGAAAAAAAAAAAAAAAGABEAAAAAAAAAAAAHAAAAAAAAAAAAAAAHABEAAAAAAAAAAAAIAAAAAAAAAAAAAAAIABEAAAAAAAAAAAAJAAAAAAAAAAAAAAAJABEAAAAAAAAAAAAKAAAAAAAAAAAAAAAKABEAAAAAAAAAAAALAAAAAAAAAAAAAAALABEAAAAAAAAAAAAMAAAAAAAAAAAAAAAMABEAAAAAAAAAAAANAAAAAAAAAAAAAAANABEAAAAAAAAAAAAOAAAAAAAAAAAAAAAOABEAAAAAAAAAAAAPAAAAAAAAAAAAAAAPABEAAAAAAAAAAAAQAAAAAAAAAAAAAAAQABEAAAAAAAAAAAARAAAAAAAAAAAAAAARABEAAAAAAAAAAAASAAAAAAAAAAAAAAASABEAAAAAAAAAAAATAAAAAAAAAAAAAAATABEAAAAAAAAAAAAUAAAAAAAAAAAAAAAUABEAAAAAAAAAAAAVAAAAAAAAAAAAAAAVABEAAAAAAAAAAAAWAAAAAAAAAAAAAAAWABEAAAAAAAAAAAAXAAAAAAAAAAAAAAAXABEAAAAAAAAAAAAYAAAAAAAAAAAAAAAYABEAAAAAAAAAAAAZAAAAAAAAAAAAAAAZABEAAAAAAAAAAAAaAAAAAAAAAAAAAAAaABEAAAAAAAAAAAAbAAAAAAAAAAAAAAAbABEAAAAAAAAAAAAcAAAAAAAAAAAAAAAcABEAAAAAAAAAAAAdAAAAAAAAAAAAAAAdABEAAAAAAAAAAAAeAAAAAAAAAAAAAAAeABEAAAAAAAAAAAAfAAAAAAAAAAAAAAAfAAEAAAAAAAAAAAAfAAIAAAAAAAAAAAAfAAMAAAAAAAAAAAAfAAQAAAAAAAAAAAAfAAUAAAAAAAAAAAAfAAYAAAAAAAAAAAAfAAcAAAAAAAAAAAAfAAgAAAAAAAAAAAAfAAkAAAAAAAAAAAAfAAoAAAAAAAAAAAAfAAsAAAAAAAAAAAAfAAwAAAAAAAAAAAAfAA0AAAAAAAAAAAAfAA4AAAAAAAAAAAAfAA8AAAAAAAAAAAAfABAAAAAAAAAAAAAfABEAAAAAAAAAAAAFAA4AAAAAAAAAAAAFAA0AAAAAAAAAAAAFAAwAAAAAAAAAAAAFAAsAAAAAAAAAAAAFAAoAAAAAAAAAAAAFAAkAAAAAAAAAAAAFAAgAAAAAAAAAAAAFAAcAAAAAAAAAAAAFAAYAAAAAAAAAAAAFAAUAAAAAAAAAAAAFAAQAAAAAAAAAAAAFAAMAAAAAAAAAAAAFAAIAAAAAAAAAAAAFAAEAAAAAAAAAAAAbAA4AAAAAAAAAAAAbAA0AAAAAAAAAAAAaAA0AAAAAAAAAAAAZAA0AAAAAAAAAAAAZAAwAAAAAAAAAAAAZAAsAAAAAAAAAAAAaAAsAAAAAAAAAAAAbAAsAAAAAAAAAAAAbAAoAAAAAAAAAAAAbAAkAAAAAAAAAAAAbAAgAAAAAAAAAAAAaAAgAAAAAAAAAAAAZAAgAAAAAAAAAAAAZAAcAAAAAAAAAAAAZAAYAAAAAAAAAAAAaAAYAAAAAAAAAAAAbAAYAAAAAAAAAAAAbAAUAAAAAAAAAAAAbAAQAAAAAAAAAAAAbAAMAAAAAAAAAAAAaAAMAAAAAAAAAAAAZAAMAAAAAAAAAAAAGAAsAAAAAAAAAAAAHAAsAAAAAAAAAAAAIAAsAAAAAAAAAAAAJAAsAAAAAAAAAAAAKAAsAAAAAAAAAAAALAAsAAAAAAAAAAAAMAAsAAAAAAAAAAAANAAsAAAAAAAAAAAAOAAsAAAAAAAAAAAAPAAsAAAAAAAAAAAAQAAsAAAAAAAAAAAARAAsAAAAAAAAAAAASAAsAAAAAAAAAAAATAAsAAAAAAAAAAAAUAAsAAAAAAAAAAAAVAAsAAAAAAAAAAAAWAAsAAAAAAAAAAAAbAA8AAAAAAAAAAAAbABAAAAAAAAAAAAAGAAMAAAAAAAAAAAAHAAMAAAAAAAAAAAAIAAMAAAAAAAAAAAAJAAMAAAAAAAAAAAAKAAMAAAAAAAAAAAALAAMAAAAAAAAAAAAMAAMAAAAAAAAAAAANAAMAAAAAAAAAAAAOAAMAAAAAAAAAAAAPAAMAAAAAAAAAAAAQAAMAAAAAAAAAAAARAAMAAAAAAAAAAAASAAMAAAAAAAAAAAATAAMAAAAAAAAAAAAUAAMAAAAAAAAAAAAVAAMAAAAAAAAAAAAWAAMAAAAAAAAAAAAGAAcAAAAAAAAAAAAHAAcAAAAAAAAAAAAIAAcAAAAAAAAAAAAJAAcAAAAAAAAAAAAKAAcAAAAAAAAAAAALAAcAAAAAAAAAAAAMAAcAAAAAAAAAAAANAAcAAAAAAAAAAAAOAAcAAAAAAAAAAAAPAAcAAAAAAAAAAAAQAAcAAAAAAAAAAAARAAcAAAAAAAAAAAASAAcAAAAAAAAAAAATAAcAAAAAAAAAAAAUAAcAAAAAAAAAAAAVAAcAAAAAAAAAAAAWAAcAAAAAAAAAAAA=")
 tile_set = ExtResource("2_4h4ws")
 
 [node name="Spawn" type="Marker2D" parent="." unique_id=1511406942]
 position = Vector2(40, 262)
 
-[node name="Exit" type="Area2D" parent="." unique_id=605845966 instance=ExtResource("3_rd35g")]
+[node name="Exit" parent="." unique_id=605845966 instance=ExtResource("3_rd35g")]
 position = Vector2(480, 256)
-collision_layer = 0
 
-[node name="Player" type="CharacterBody2D" parent="." unique_id=609093437 instance=ExtResource("4_ubdts")]
+[node name="Player" parent="." unique_id=609093437 instance=ExtResource("4_ubdts")]
 position = Vector2(40, 262)
-script = ExtResource("5_0p0qm")
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=1739570257 instance=ExtResource("6_ke6ln")]
-script = ExtResource("7_30ggj")
+[node name="HUD" parent="." unique_id=1739570257 instance=ExtResource("6_ke6ln")]
+
+[node name="PressureButton" parent="." unique_id=1345705503 instance=ExtResource("7_ubdts")]
+position = Vector2(64, 272)
+
+[node name="PressureButton2" parent="." unique_id=1587466997 instance=ExtResource("7_ubdts")]
+position = Vector2(121, 272)
+
+[node name="PressureButton3" parent="." unique_id=464847762 instance=ExtResource("7_ubdts")]
+position = Vector2(108, 177)
+
+[node name="PressureButton4" parent="." unique_id=874407704 instance=ExtResource("7_ubdts")]
+position = Vector2(108, 112)
+
+[node name="PressureButton5" parent="." unique_id=858390640 instance=ExtResource("7_ubdts")]
+position = Vector2(108, 49)
+
+[node name="Door" parent="." unique_id=282507397 node_paths=PackedStringArray("buttons") instance=ExtResource("8_0p0qm")]
+position = Vector2(88, 256)
+buttons = [NodePath("../PressureButton")]
+
+[node name="Door2" parent="." unique_id=1584368946 instance=ExtResource("8_0p0qm")]
+position = Vector2(440, 32)
+
+[node name="PressureButton6" parent="." unique_id=617886421 instance=ExtResource("7_ubdts")]
+position = Vector2(412, 48)
+
+[node name="MovingPlatform" type="AnimationPlayer" parent="." unique_id=769129079]
+root_node = NodePath(".")
+callback_mode_process = 0
+libraries/ = SubResource("AnimationLibrary_fja67")
+libraries/Hazard = SubResource("AnimationLibrary_p8tmb")
+script = ExtResource("9_ke6ln")
+animation_name = &"Hazard/hazardous platform"
+
+[node name="Hazard" parent="MovingPlatform" unique_id=1594796183 instance=ExtResource("10_30ggj")]
+position = Vector2(240.00002, 120)
+rotation = 3.1415927
+scale = Vector2(20, 1)
+
+[node name="PlatformBody" type="AnimatableBody2D" parent="MovingPlatform" unique_id=58132647]
+collision_mask = 0
+
+[node name="Visual" type="Polygon2D" parent="MovingPlatform/PlatformBody" unique_id=1141954467]
+position = Vector2(-48, -56)
+color = Color(0.33, 0.62, 0.62, 1)
+polygon = PackedVector2Array(-24, -6, 24, -6, 24, 6, -24, 6)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MovingPlatform/PlatformBody" unique_id=981209550]
+position = Vector2(-43, -47)
+shape = SubResource("RectangleShape2D_cr5dy")
+
+[node name="MovingPlatform3" type="AnimationPlayer" parent="." unique_id=1350753176]
+root_node = NodePath(".")
+callback_mode_process = 0
+libraries/ = SubResource("AnimationLibrary_fja67")
+libraries/Hazard = SubResource("AnimationLibrary_p8tmb")
+script = ExtResource("9_ke6ln")
+animation_name = &"Hazard/hazardous platform"
+
+[node name="Hazard" parent="MovingPlatform3" unique_id=942011137 instance=ExtResource("10_30ggj")]
+position = Vector2(240.00002, 120)
+rotation = 3.1415927
+scale = Vector2(20, 1)
+
+[node name="PlatformBody" type="AnimatableBody2D" parent="MovingPlatform3" unique_id=1060642557]
+collision_mask = 0
+
+[node name="Visual" type="Polygon2D" parent="MovingPlatform3/PlatformBody" unique_id=1379548340]
+position = Vector2(-48, -56)
+color = Color(0.33, 0.62, 0.62, 1)
+polygon = PackedVector2Array(-24, -6, 24, -6, 24, 6, -24, 6)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MovingPlatform3/PlatformBody" unique_id=1260677036]
+position = Vector2(-43, -47)
+shape = SubResource("RectangleShape2D_cr5dy")
+
+[node name="MovingPlatform2" type="AnimationPlayer" parent="." unique_id=1946576910]
+root_node = NodePath(".")
+callback_mode_process = 0
+libraries/ = SubResource("AnimationLibrary_fja67")
+libraries/Hazard = SubResource("AnimationLibrary_p8tmb")
+script = ExtResource("9_ke6ln")
+animation_name = &"Hazard/hazardous platform"
+
+[node name="Hazard" parent="MovingPlatform2" unique_id=320499587 instance=ExtResource("10_30ggj")]
+position = Vector2(240.00002, 120)
+rotation = 3.1415927
+scale = Vector2(20, 1)
+
+[node name="PlatformBody" type="AnimatableBody2D" parent="MovingPlatform2" unique_id=938812070]
+collision_mask = 0
+
+[node name="Visual" type="Polygon2D" parent="MovingPlatform2/PlatformBody" unique_id=1577927444]
+position = Vector2(-48, -56)
+color = Color(0.33, 0.62, 0.62, 1)
+polygon = PackedVector2Array(-24, -6, 24, -6, 24, 6, -24, 6)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MovingPlatform2/PlatformBody" unique_id=959723377]
+position = Vector2(-43, -47)
+shape = SubResource("RectangleShape2D_cr5dy")
