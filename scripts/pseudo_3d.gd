@@ -45,9 +45,13 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var hide_2d_tiles: bool = true
 @export var terrain_color: Color = Color(0.86, 0.88, 0.86, 1.0)
 @export var terrain_roughness: float = 0.9
-## Grass texture drawn on the terrain's upward faces (the pseudo-3D floor).
+## High-res atlas used for the front (player-facing) tile faces.
+@export var terrain_atlas: Texture2D = preload("res://assets/tiles/grass/tile_atlas.jpg")
+@export var atlas_grid: Vector2i = Vector2i(3, 3)
+## Grass texture drawn on the floor, ceiling and inner walls (the surfaces the
+## player touches / wallslides on). This is the pure grass texture.
 @export var top_texture: Texture2D = preload("res://assets/tiles/grass/top_texture.jpg")
-## How many tiles one repeat of the top texture spans (larger = more zoomed in).
+## How many tiles one repeat of the grass texture spans (larger = more zoomed in).
 @export var top_texture_uv_scale: float = 0.25
 
 @export_group("Floor")
@@ -520,29 +524,21 @@ func _build_terrain() -> void:
 	var tile_set := layer.tile_set
 	var tile_size := Vector2(tile_set.tile_size) if tile_set != null else Vector2(TILE, TILE)
 
-	# Every face (walls, floors, ceilings) uses the pure TOP grass texture, so
-	# the whole terrain can be one merged box mesh with a single material.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for rect in _merge_rects(cells):
-		_add_rect_box(st, rect, tile_size)
+	# Group cells by tile type so each type's front faces can show its atlas art
+	# (the other faces all use the grass top texture).
+	var groups: Dictionary = {}
+	for cell in cells:
+		var source_id := layer.get_cell_source_id(cell)
+		if source_id < 0:
+			continue
+		var coords := layer.get_cell_atlas_coords(cell)
+		var key := Vector3i(source_id, coords.x, coords.y)
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(cell)
 
-	var instance := MeshInstance3D.new()
-	instance.name = "Terrain"
-	instance.mesh = st.commit()
-	instance.material_override = _make_terrain_material()
-	generated.add_child(instance)
-
-
-func _make_terrain_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(1.0, 1.0, 1.0)
-	material.albedo_texture = top_texture if top_texture != null else _make_noise_texture()
-	material.roughness = terrain_roughness
-	material.texture_repeat = true
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	material.uv1_scale = Vector3(top_texture_uv_scale, top_texture_uv_scale, top_texture_uv_scale)
-	return material
+	for key in groups:
+		_build_tile_group(layer, key, groups[key], tile_size)
 
 
 ## Builds one textured mesh for a single tile type, greedy-merged into boxes.
@@ -667,25 +663,20 @@ func _make_tile_material(layer: TileMapLayer, key: Vector3i) -> ShaderMaterial:
 	material.set_shader_parameter("tint", Vector3(terrain_color.r, terrain_color.g, terrain_color.b))
 	material.set_shader_parameter("roughness_value", terrain_roughness)
 	material.set_shader_parameter("top_texture", top_texture)
-	material.set_shader_parameter("use_top", 1.0 if top_texture != null else 0.0)
 	material.set_shader_parameter("top_uv_scale", top_texture_uv_scale)
 
-	var tile_set := layer.tile_set
-	if tile_set == null:
+	# Front faces use the high-res atlas (not the tiny TileSet region) so the
+	# tile art stays crisp.
+	if terrain_atlas == null:
 		return material
-	var source := tile_set.get_source(key.x) as TileSetAtlasSource
-	if source == null or source.texture == null:
-		return material
-
-	var atlas_size := Vector2(source.texture.get_size())
-	var region := Vector2(source.get_texture_region_size())
-	var origin := Vector2(key.y, key.z) * region
-	material.set_shader_parameter("atlas", source.texture)
+	var columns := maxf(float(atlas_grid.x), 1.0)
+	var rows := maxf(float(atlas_grid.y), 1.0)
+	material.set_shader_parameter("atlas", terrain_atlas)
 	material.set_shader_parameter("region", Vector4(
-		origin.x / atlas_size.x,
-		origin.y / atlas_size.y,
-		region.x / atlas_size.x,
-		region.y / atlas_size.y
+		float(key.y) / columns,
+		float(key.z) / rows,
+		1.0 / columns,
+		1.0 / rows
 	))
 	return material
 
