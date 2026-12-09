@@ -140,6 +140,7 @@ var _mirrors: Dictionary = {}
 var _cloud_material: StandardMaterial3D
 var _camera_actual_distance: float = 420.0
 var _camera_position: Vector3 = Vector3.ZERO
+var _camera_forward: Vector3 = Vector3(0.0, 0.0, -1.0)
 
 ## How far in front of the play plane 2D visuals are placed in 3D, so they draw
 ## over the terrain without z-fighting while still being depth-tested and fogged.
@@ -427,6 +428,7 @@ func _place_camera() -> void:
 	position.x += camera_x_shift
 	position.y += camera_y_shift
 	_camera_position = position
+	_camera_forward = direction
 
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	# Auto FOV frames the room; a positive camera_fov_degrees overrides it.
@@ -504,8 +506,12 @@ func _build_backdrop() -> void:
 	_cloud_material = cloud_material
 
 
-## Quad whose corners are the level's rectangle pushed out along the camera rays
-## to [param distance], so it projects exactly onto the level's screen area.
+## Quad whose corners are the level's rectangle projected along the camera rays
+## onto a plane a constant [param distance] in front of the camera (measured
+## along the view axis). Because each corner lies on the same ray as the level's
+## matching corner, it projects onto exactly the same screen position; because
+## the plane is camera-facing and at one depth, it never dips in front of the
+## terrain (a constant Euclidean distance would bow the quad toward the camera).
 func _projected_quad(distance: float) -> ArrayMesh:
 	var centre := Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, 0.0)
 	var half := Vector2(ROOM.x, ROOM.y) * 0.5 * backdrop_scale
@@ -516,14 +522,16 @@ func _projected_quad(distance: float) -> ArrayMesh:
 		centre + Vector3(-half.x, -half.y, 0.0),
 	]
 
+	var forward := _camera_forward
 	var vertices := PackedVector3Array()
 	for corner in corners:
 		var ray: Vector3 = (corner - _camera_position).normalized()
-		vertices.append(_camera_position + ray * distance)
+		var along := maxf(ray.dot(forward), 0.001)
+		vertices.append(_camera_position + ray * (distance / along))
 
 	var normals := PackedVector3Array()
 	for vertex in vertices:
-		normals.append((_camera_position - vertex).normalized())
+		normals.append(-forward)
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
