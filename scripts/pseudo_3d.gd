@@ -45,6 +45,10 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var hide_2d_tiles: bool = true
 @export var terrain_color: Color = Color(0.86, 0.88, 0.86, 1.0)
 @export var terrain_roughness: float = 0.9
+## Grass texture drawn on the terrain's upward faces (the pseudo-3D floor).
+@export var top_texture: Texture2D = preload("res://assets/tiles/grass/top_texture.jpg")
+## How many tiles one repeat of the top texture spans (larger = more zoomed in).
+@export var top_texture_uv_scale: float = 0.5
 
 @export_group("Floor")
 ## The big ground plane. Off by default now; a scrolling cloud background is
@@ -654,6 +658,9 @@ func _make_tile_material(layer: TileMapLayer, key: Vector3i) -> ShaderMaterial:
 	material.shader = preload("res://scenes/world3d/tile_terrain.gdshader")
 	material.set_shader_parameter("tint", Vector3(terrain_color.r, terrain_color.g, terrain_color.b))
 	material.set_shader_parameter("roughness_value", terrain_roughness)
+	material.set_shader_parameter("top_texture", top_texture)
+	material.set_shader_parameter("use_top", 1.0 if top_texture != null else 0.0)
+	material.set_shader_parameter("top_uv_scale", top_texture_uv_scale)
 
 	var tile_set := layer.tile_set
 	if tile_set == null:
