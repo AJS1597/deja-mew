@@ -32,8 +32,8 @@ const PLAYER_GROUND_OFFSET := 4.0
 
 @export_group("Camera")
 @export var ortho_size: float = 288.0
-@export var camera_pitch_degrees: float = 26.0
-@export var camera_yaw_degrees: float = 24.0
+@export var camera_pitch_degrees: float = 20.0
+@export var camera_yaw_degrees: float = 0.0
 @export var camera_distance: float = 420.0
 @export var camera_x_shift: float = 0.0
 @export var camera_y_shift: float = 0.0
@@ -453,6 +453,9 @@ func _build_backdrop() -> void:
 	cloud_material.albedo_texture = cloud_texture
 	cloud_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	cloud_material.texture_repeat = true
+	# The cloud art has an alpha channel; without alpha blending the transparent
+	# areas render opaque and hide the sky behind them.
+	cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cloud_material.uv1_scale = Vector3(maxf(cloud_repeats, 0.01), 1.0, 1.0)
 
 	var cloud_quad := QuadMesh.new()
