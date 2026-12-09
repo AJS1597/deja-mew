@@ -898,7 +898,7 @@ func _make_particles(color: Color, amount: int) -> CPUParticles3D:
 
 func _make_particle_quad() -> QuadMesh:
 	var quad := QuadMesh.new()
-	quad.size = Vector2(2.5, 2.5)
+	quad.size = Vector2(3.5, 3.5)
 	return quad
 
 
