@@ -14,7 +14,7 @@ script = ExtResource("1_ghost")
 solid_delay = 2.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
-modulate = Color(0.55, 0.85, 1, 0.45)
+modulate = Color(0.6, 0.95, 0.7, 0.45)
 scale = Vector2(0.25, 0.25)
 sprite_frames = ExtResource("2_frames")
 animation = &"idle"

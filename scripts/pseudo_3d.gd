@@ -34,6 +34,8 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var ortho_size: float = 288.0
 @export var camera_pitch_degrees: float = 12.0
 @export var camera_yaw_degrees: float = -10.0
+## 0 = auto (frame the room). Positive values override the perspective field of view.
+@export var camera_fov_degrees: float = 0.0
 @export var camera_distance: float = 420.0
 @export var camera_x_shift: float = 0.0
 @export var camera_y_shift: float = 0.0
@@ -93,9 +95,9 @@ const PLAYER_GROUND_OFFSET := 4.0
 
 @export_group("Environment")
 @export var ambient_color: Color = Color(0.38, 0.42, 0.55, 1.0)
-@export var ambient_energy: float = 0.9
+@export var ambient_energy: float = 0.7
 @export var sun_color: Color = Color(1.0, 0.96, 0.88, 1.0)
-@export var sun_energy: float = 1.05
+@export var sun_energy: float = 0.85
 @export var sun_rotation_degrees: Vector3 = Vector3(-52.0, -38.0, 0.0)
 @export var sun_shadows: bool = false
 @export var fog_enabled: bool = false
@@ -114,14 +116,14 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export_group("Fill Light")
 @export var fill_light_enabled: bool = true
 @export var fill_color: Color = Color(0.45, 0.62, 1.0, 1.0)
-@export var fill_energy: float = 0.4
+@export var fill_energy: float = 0.3
 @export var fill_rotation_degrees: Vector3 = Vector3(-14.0, 152.0, 0.0)
 
 @export_group("Particles")
 @export var ambient_dust_enabled: bool = false
 @export var ambient_dust_amount: int = 70
 @export var dust_color: Color = Color(0.85, 0.90, 1.0, 0.4)
-@export var event_particles_enabled: bool = false
+@export var event_particles_enabled: bool = true
 
 @onready var display: Sprite2D = $ViewportDisplay
 @onready var viewport: SubViewport = $SubViewport
@@ -141,25 +143,16 @@ var _cloud_material: StandardMaterial3D
 ## Camera view presets, selected with the number keys. Each entry is
 ## (yaw, pitch) in degrees. 0 is front-on; 1-4 look from the left, 6-9 from the
 ## right, and 5 is the middle front-on but pitched down.
-const VIEWS := [
-	Vector2(0.0, 0.0),    # 0 front-on
-	Vector2(-40.0, 0.0),  # 1 left, level
-	Vector2(-40.0, 25.0), # 2 left, pitched
-	Vector2(-20.0, 0.0),  # 3 left-near, level
-	Vector2(-20.0, 25.0), # 4 left-near, pitched
-	Vector2(0.0, 20.0),   # 5 middle, pitched
-	Vector2(20.0, 25.0),  # 6 right-near, pitched
-	Vector2(20.0, 0.0),   # 7 right-near, level
-	Vector2(40.0, 25.0),  # 8 right, pitched
-	Vector2(40.0, 0.0),   # 9 right, level
-]
-
 const ENTITY_Z := 0.5
+
+## Paper Mario style outline: a dark, slightly larger copy behind each object.
+const OUTLINE_COLOR := Color(0.03, 0.03, 0.05, 1.0)
+const OUTLINE_SPRITE_SCALE := 1.18
+const OUTLINE_MESH_SCALE := 1.10
 
 
 func _ready() -> void:
 	_tilemap = get_node_or_null(tilemap_path) as TileMapLayer
-	set_process_unhandled_input(true)
 	viewport.size = Vector2i(int(ROOM.x * render_scale), int(ROOM.y * render_scale))
 	viewport.transparent_bg = false
 	display.texture = viewport.get_texture()
@@ -242,6 +235,7 @@ func _make_mirror(visual: Node2D) -> Node3D:
 		sprite.pixel_size = 1.0
 		sprite.shaded = false
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sprite.add_child(_make_sprite_outline())
 		_entities.add_child(sprite)
 		return sprite
 
@@ -252,8 +246,38 @@ func _make_mirror(visual: Node2D) -> Node3D:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mesh.material_override = material
 	mesh.mesh = _polygon_mesh(polygon.polygon)
+	mesh.add_child(_make_mesh_outline(mesh.mesh))
 	_entities.add_child(mesh)
 	return mesh
+
+
+## A slightly larger, dark copy of a sprite sitting just behind it. It uses the
+## same texture so its silhouette becomes the Paper Mario style outline.
+func _make_sprite_outline() -> Sprite3D:
+	var outline := Sprite3D.new()
+	outline.name = "Outline"
+	outline.pixel_size = 1.0
+	outline.shaded = false
+	outline.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	outline.modulate = OUTLINE_COLOR
+	# Draw before the sprite so the sprite covers the middle of the silhouette.
+	outline.render_priority = -1
+	outline.scale = Vector3(OUTLINE_SPRITE_SCALE, OUTLINE_SPRITE_SCALE, 1.0)
+	outline.position = Vector3(0.0, 0.0, -0.3)
+	return outline
+
+
+func _make_mesh_outline(source: Mesh) -> MeshInstance3D:
+	var outline := MeshInstance3D.new()
+	outline.name = "Outline"
+	outline.mesh = source
+	var material := StandardMaterial3D.new()
+	material.albedo_color = OUTLINE_COLOR
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	outline.material_override = material
+	outline.scale = Vector3(OUTLINE_MESH_SCALE, OUTLINE_MESH_SCALE, 1.0)
+	outline.position = Vector3(0.0, 0.0, -0.3)
+	return outline
 
 
 func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
@@ -269,9 +293,13 @@ func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
 	if visual is AnimatedSprite2D:
 		var animated := visual as AnimatedSprite2D
 		if animated.sprite_frames != null:
-			(mirror as Sprite3D).texture = animated.sprite_frames.get_frame_texture(
+			var texture := animated.sprite_frames.get_frame_texture(
 				animated.animation, animated.frame
 			)
+			(mirror as Sprite3D).texture = texture
+			var outline := mirror.get_node_or_null("Outline") as Sprite3D
+			if outline != null:
+				outline.texture = texture
 
 
 func _polygon_mesh(polygon: PackedVector2Array) -> Mesh:
@@ -380,33 +408,23 @@ func _place_camera() -> void:
 	position.x += camera_x_shift
 	position.y += camera_y_shift
 
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = ortho_size
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	# Auto FOV frames the room; a positive camera_fov_degrees overrides it.
+	if camera_fov_degrees > 0.0:
+		camera.fov = camera_fov_degrees
+	else:
+		camera.fov = rad_to_deg(2.0 * atan((ROOM.y * 0.5) / camera_distance))
 	camera.position = position
 	camera.look_at(target, Vector3.UP)
 	camera.near = 1.0
 	camera.far = camera_distance + floor_length + 3000.0
 
 
-## Switches to one of the camera view presets (number keys 0-9).
-func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not event.pressed or event.echo:
-		return
-	var number := (event as InputEventKey).keycode - KEY_0
-	if number < 0 or number >= VIEWS.size():
-		return
-	apply_view(number)
-	get_viewport().set_input_as_handled()
-
-
-## Applies view preset [param index] (0-9) and re-places the camera.
-func apply_view(index: int) -> void:
-	if index < 0 or index >= VIEWS.size():
-		return
-	var view: Vector2 = VIEWS[index]
-	camera_yaw_degrees = view.x
-	camera_pitch_degrees = view.y
-	_place_camera()
+## Scale a plane at [param depth] behind the play plane so it projects to the
+## same screen area under the perspective camera.
+func _perspective_scale(depth: float) -> float:
+	var pitch := deg_to_rad(camera_pitch_degrees)
+	return (camera_distance + depth * cos(pitch)) / camera_distance
 
 
 func _build_floor() -> void:
@@ -429,11 +447,11 @@ func _build_backdrop() -> void:
 	if not backdrop_enabled:
 		return
 
-	# A plane parallel to the play plane, sitting behind the terrain. Because it
-	# shares the play plane's orientation it stays the level's back wall at any
-	# camera angle instead of a flat 2D sky.
-	var size := Vector2(ROOM.x, ROOM.y) * backdrop_scale
+	# A plane parallel to the play plane, sitting behind the terrain. It shares
+	# the play plane's orientation and is scaled for the perspective camera so it
+	# projects to exactly the level's bounds (outside stays black).
 	var depth := terrain_depth + backdrop_depth_margin
+	var size := Vector2(ROOM.x, ROOM.y) * backdrop_scale * _perspective_scale(depth)
 
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -466,13 +484,15 @@ func _build_backdrop() -> void:
 	cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cloud_material.uv1_scale = Vector3(maxf(cloud_repeats, 0.01), 1.0, 1.0)
 
+	var cloud_depth := depth - cloud_depth_offset
+	var cloud_size := Vector2(ROOM.x, ROOM.y) * backdrop_scale * _perspective_scale(cloud_depth)
 	var cloud_quad := QuadMesh.new()
-	cloud_quad.size = size
+	cloud_quad.size = cloud_size
 	var clouds := MeshInstance3D.new()
 	clouds.name = "Clouds"
 	clouds.mesh = cloud_quad
 	clouds.material_override = cloud_material
-	clouds.position = Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, -depth + cloud_depth_offset)
+	clouds.position = Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, -cloud_depth)
 	generated.add_child(clouds)
 	_cloud_material = cloud_material
 
@@ -758,7 +778,7 @@ func _on_player_landed() -> void:
 	_spawn_burst(
 		_to_3d(_player.global_position) + Vector3(0.0, -8.0, 12.0),
 		Vector3.UP,
-		Color(0.78, 0.82, 0.9, 0.55),
+		Color(0.52, 0.36, 0.20, 0.75),
 		14,
 		45.0,
 		0.5
@@ -768,14 +788,26 @@ func _on_player_landed() -> void:
 func _on_player_dashed(direction: Vector2) -> void:
 	if not event_particles_enabled or _player == null:
 		return
-	var trail := -_to_3d(direction).normalized()
+	var dir3 := _to_3d(direction).normalized()
+	var origin := _to_3d(_player.global_position) + Vector3(0.0, -8.0, 12.0)
+	# Celeste-style dash: a burst trailing opposite the dash plus a little puff.
+	_spawn_burst(origin, -dir3, Color(0.82, 0.96, 1.0, 0.9), 28, 150.0, 0.35, 55.0, -40.0)
+	_spawn_burst(origin, Vector3.UP, Color(0.9, 1.0, 0.95, 0.7), 10, 70.0, 0.3, 120.0, -200.0)
+
+
+## Death burst, called by the Level when the player dies (also on give-up).
+func burst_death(at: Vector2) -> void:
+	if not event_particles_enabled:
+		return
 	_spawn_burst(
-		_to_3d(_player.global_position) + Vector3(0.0, -8.0, 14.0),
-		trail,
-		Color(0.6, 0.85, 1.0, 0.7),
-		16,
-		95.0,
-		0.35
+		_to_3d(at) + Vector3(0.0, -8.0, 14.0),
+		Vector3.UP,
+		Color(0.85, 1.0, 0.85, 0.95),
+		34,
+		130.0,
+		0.7,
+		180.0,
+		-120.0
 	)
 
 
@@ -785,7 +817,9 @@ func _spawn_burst(
 	color: Color,
 	amount: int,
 	speed: float,
-	life: float
+	life: float,
+	spread: float = 65.0,
+	gravity: float = -150.0
 ) -> void:
 	var particles := _make_particles(color, amount)
 	particles.one_shot = true
@@ -793,10 +827,10 @@ func _spawn_burst(
 	particles.lifetime = life
 	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT
 	particles.direction = direction if direction.length() > 0.01 else Vector3.UP
-	particles.spread = 65.0
+	particles.spread = spread
 	particles.initial_velocity_min = speed * 0.35
 	particles.initial_velocity_max = speed
-	particles.gravity = Vector3(0.0, -150.0, 0.0)
+	particles.gravity = Vector3(0.0, gravity, 0.0)
 	particles.scale_amount_min = 0.6
 	particles.scale_amount_max = 1.4
 	particles.position = position

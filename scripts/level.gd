@@ -109,6 +109,11 @@ func _die(is_fall: bool = false) -> void:
 	# Capture the exact final pose before respawning.
 	_append_frame()
 
+	# Death burst at the spot the player died.
+	var fx := get_node_or_null("Pseudo3D")
+	if fx != null and fx.has_method("burst_death"):
+		fx.call("burst_death", player.global_position)
+
 	var positions := _rec_positions.duplicate()
 	var sprite_positions := _rec_sprite_positions.duplicate()
 	var rotations := _rec_rotations.duplicate()
