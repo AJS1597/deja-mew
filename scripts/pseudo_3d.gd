@@ -139,6 +139,7 @@ var _entities: Node3D
 var _mirrors: Dictionary = {}
 var _cloud_material: StandardMaterial3D
 var _camera_actual_distance: float = 420.0
+var _camera_position: Vector3 = Vector3.ZERO
 
 ## How far in front of the play plane 2D visuals are placed in 3D, so they draw
 ## over the terrain without z-fighting while still being depth-tested and fogged.
@@ -425,6 +426,7 @@ func _place_camera() -> void:
 	var position := target - direction * distance
 	position.x += camera_x_shift
 	position.y += camera_y_shift
+	_camera_position = position
 
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	# Auto FOV frames the room; a positive camera_fov_degrees overrides it.
@@ -438,11 +440,6 @@ func _place_camera() -> void:
 	camera.far = distance + floor_length + 3000.0
 
 
-## Scale a plane at [param depth] behind the play plane so it projects to the
-## same screen area under the perspective camera.
-func _perspective_scale(depth: float) -> float:
-	var pitch := deg_to_rad(camera_pitch_degrees)
-	return (_camera_actual_distance + depth * cos(pitch)) / _camera_actual_distance
 
 
 func _build_floor() -> void:
@@ -465,33 +462,29 @@ func _build_backdrop() -> void:
 	if not backdrop_enabled:
 		return
 
-	# A plane parallel to the play plane, sitting behind the terrain. It shares
-	# the play plane's orientation and is scaled for the perspective camera so it
-	# projects to exactly the level's bounds (outside stays black).
+	# The back wall is the level's rectangle projected along the camera's view
+	# rays to a far distance, so it lines up with the level's outline exactly at
+	# this (fixed) camera angle and never spills past it.
 	var depth := terrain_depth + backdrop_depth_margin
-	var size := Vector2(ROOM.x, ROOM.y) * backdrop_scale * _perspective_scale(depth)
+	var distance := _camera_actual_distance + depth
 
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = backdrop_color
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if background_texture != null:
 		material.albedo_texture = background_texture
 		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 
-	var quad := QuadMesh.new()
-	quad.size = size
 	var backdrop := MeshInstance3D.new()
 	backdrop.name = "Backdrop"
-	backdrop.mesh = quad
+	backdrop.mesh = _projected_quad(distance)
 	backdrop.material_override = material
-	backdrop.position = Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, -depth)
 	generated.add_child(backdrop)
 
 	if cloud_texture == null:
 		return
 
-	# A second plane just in front of the back wall, tiled horizontally and
-	# scrolled over time.
 	var cloud_material := StandardMaterial3D.new()
 	cloud_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	cloud_material.albedo_texture = cloud_texture
@@ -500,19 +493,49 @@ func _build_backdrop() -> void:
 	# The cloud art has an alpha channel; without alpha blending the transparent
 	# areas render opaque and hide the sky behind them.
 	cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cloud_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cloud_material.uv1_scale = Vector3(maxf(cloud_repeats, 0.01), 1.0, 1.0)
 
-	var cloud_depth := depth - cloud_depth_offset
-	var cloud_size := Vector2(ROOM.x, ROOM.y) * backdrop_scale * _perspective_scale(cloud_depth)
-	var cloud_quad := QuadMesh.new()
-	cloud_quad.size = cloud_size
 	var clouds := MeshInstance3D.new()
 	clouds.name = "Clouds"
-	clouds.mesh = cloud_quad
+	clouds.mesh = _projected_quad(distance - cloud_depth_offset)
 	clouds.material_override = cloud_material
-	clouds.position = Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, -cloud_depth)
 	generated.add_child(clouds)
 	_cloud_material = cloud_material
+
+
+## Quad whose corners are the level's rectangle pushed out along the camera rays
+## to [param distance], so it projects exactly onto the level's screen area.
+func _projected_quad(distance: float) -> ArrayMesh:
+	var centre := Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, 0.0)
+	var half := Vector2(ROOM.x, ROOM.y) * 0.5 * backdrop_scale
+	var corners: Array[Vector3] = [
+		centre + Vector3(-half.x, half.y, 0.0),
+		centre + Vector3(half.x, half.y, 0.0),
+		centre + Vector3(half.x, -half.y, 0.0),
+		centre + Vector3(-half.x, -half.y, 0.0),
+	]
+
+	var vertices := PackedVector3Array()
+	for corner in corners:
+		var ray: Vector3 = (corner - _camera_position).normalized()
+		vertices.append(_camera_position + ray * distance)
+
+	var normals := PackedVector3Array()
+	for vertex in vertices:
+		normals.append((_camera_position - vertex).normalized())
+
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([
+		Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)
+	])
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 func _make_floor_material() -> ShaderMaterial:
