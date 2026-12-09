@@ -1,18 +1,25 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-// Voxel terrain built from a TileMapLayer. Vertex UVs are in tile units, so the
-// shader maps each unit cell into the tile's atlas region, letting merged slabs
-// repeat the tile art instead of smearing it or bleeding into other atlas tiles.
+// Terrain boxes built from the TileMapLayer. The front face (+Z, toward the
+// player/camera) shows the tile atlas art; every other face (the floor, ceiling
+// and inner walls the player is "inside" of) uses the pure grass top texture.
 
-uniform sampler2D atlas : source_color, filter_nearest, repeat_disable;
+uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 region = vec4(0.0, 0.0, 1.0, 1.0);
+uniform sampler2D top_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float top_uv_scale = 0.25;
 uniform vec3 tint : source_color = vec3(1.0, 1.0, 1.0);
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 
 void fragment() {
-	vec2 uv = region.xy + fract(UV) * region.zw;
-	vec4 atlas_color = texture(atlas, uv);
-	ALBEDO = atlas_color.rgb * tint;
+	vec3 color;
+	if (NORMAL.z > 0.5) {
+		vec2 uv = region.xy + UV * region.zw;
+		color = texture(atlas, uv).rgb;
+	} else {
+		color = texture(top_texture, UV * top_uv_scale).rgb;
+	}
+	ALBEDO = color * tint;
 	ROUGHNESS = roughness_value;
 }

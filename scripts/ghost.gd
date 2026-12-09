@@ -10,8 +10,8 @@ extends AnimatableBody2D
 const SENSOR_LAYER := 2
 const SOLID_LAYER := 4
 
-const NON_SOLID_TINT := Color(0.55, 0.85, 1.0, 0.45)
-const SOLID_TINT := Color(0.6, 0.9, 1.0, 0.85)
+const NON_SOLID_TINT := Color(0.60, 0.95, 0.70, 0.45)
+const SOLID_TINT := Color(0.66, 1.0, 0.76, 0.85)
 
 @export var solid_delay: float = 2.0
 

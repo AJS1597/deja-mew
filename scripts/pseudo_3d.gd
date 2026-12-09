@@ -32,8 +32,10 @@ const PLAYER_GROUND_OFFSET := 4.0
 
 @export_group("Camera")
 @export var ortho_size: float = 288.0
-@export var camera_pitch_degrees: float = 26.0
-@export var camera_yaw_degrees: float = 24.0
+@export var camera_pitch_degrees: float = 12.0
+@export var camera_yaw_degrees: float = -10.0
+## 0 = auto (frame the room). Positive values override the perspective field of view.
+@export var camera_fov_degrees: float = 0.0
 @export var camera_distance: float = 420.0
 @export var camera_x_shift: float = 0.0
 @export var camera_y_shift: float = 0.0
@@ -45,8 +47,19 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var hide_2d_tiles: bool = true
 @export var terrain_color: Color = Color(0.86, 0.88, 0.86, 1.0)
 @export var terrain_roughness: float = 0.9
+## High-res atlas used for the front (player-facing) tile faces.
+@export var terrain_atlas: Texture2D = preload("res://assets/tiles/grass/tile_atlas.jpg")
+@export var atlas_grid: Vector2i = Vector2i(3, 3)
+## Grass texture drawn on the floor, ceiling and inner walls (the surfaces the
+## player touches / wallslides on). This is the pure grass texture.
+@export var top_texture: Texture2D = preload("res://assets/tiles/grass/top_texture.jpg")
+## How many tiles one repeat of the grass texture spans (larger = more zoomed in).
+@export var top_texture_uv_scale: float = 0.25
 
 @export_group("Floor")
+## The big ground plane. Off by default now; a scrolling cloud background is
+## planned instead.
+@export var floor_enabled: bool = false
 @export var floor_half_width: float = 1700.0
 @export var floor_length: float = 900.0
 @export var floor_tint: Color = Color(0.66, 0.70, 0.64, 1.0)
@@ -59,14 +72,35 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var noise_frequency: float = 0.012
 @export var noise_gradient: float = 0.35
 
+@export_group("Backdrop")
+## A plane behind the level, parallel to the play plane, so it stays the level's
+## "back wall" at every camera angle. Shows the background image.
+@export var backdrop_enabled: bool = true
+@export var background_texture: Texture2D = preload("res://assets/background/background.jpg")
+## How much larger than the room the back wall is, so it still covers the view
+## when the camera is yawed.
+@export var backdrop_scale: float = 1.0
+@export var backdrop_color: Color = Color(1.0, 1.0, 1.0, 1.0)
+## Distance behind the terrain's back faces.
+@export var backdrop_depth_margin: float = 60.0
+
+@export_group("Clouds")
+## A second plane in front of the back wall that scrolls slowly.
+@export var cloud_texture: Texture2D = preload("res://assets/background/clouds.png")
+@export var cloud_repeats: float = 1.0
+## Texture offsets per second (higher = faster).
+@export var cloud_scroll_speed: float = 0.02
+## How far in front of the back wall the clouds sit.
+@export var cloud_depth_offset: float = 12.0
+
 @export_group("Environment")
 @export var ambient_color: Color = Color(0.38, 0.42, 0.55, 1.0)
-@export var ambient_energy: float = 0.9
+@export var ambient_energy: float = 0.7
 @export var sun_color: Color = Color(1.0, 0.96, 0.88, 1.0)
-@export var sun_energy: float = 1.05
+@export var sun_energy: float = 0.85
 @export var sun_rotation_degrees: Vector3 = Vector3(-52.0, -38.0, 0.0)
 @export var sun_shadows: bool = false
-@export var fog_enabled: bool = true
+@export var fog_enabled: bool = false
 @export var fog_color: Color = Color(0.10, 0.12, 0.17, 1.0)
 @export var fog_density: float = 0.0011
 @export var glow_enabled: bool = true
@@ -82,11 +116,11 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export_group("Fill Light")
 @export var fill_light_enabled: bool = true
 @export var fill_color: Color = Color(0.45, 0.62, 1.0, 1.0)
-@export var fill_energy: float = 0.4
+@export var fill_energy: float = 0.3
 @export var fill_rotation_degrees: Vector3 = Vector3(-14.0, 152.0, 0.0)
 
 @export_group("Particles")
-@export var ambient_dust_enabled: bool = true
+@export var ambient_dust_enabled: bool = false
 @export var ambient_dust_amount: int = 70
 @export var dust_color: Color = Color(0.85, 0.90, 1.0, 0.4)
 @export var event_particles_enabled: bool = true
@@ -102,19 +136,30 @@ var _floor_mesh: MeshInstance3D
 var _tilemap: TileMapLayer
 var _entities: Node3D
 var _mirrors: Dictionary = {}
+var _cloud_material: StandardMaterial3D
 
 ## How far in front of the play plane 2D visuals are placed in 3D, so they draw
-## over the terrain instead of z-fighting with its front face.
-const ENTITY_Z := 1.0
+## over the terrain without z-fighting while still being depth-tested and fogged.
+## Camera view presets, selected with the number keys. Each entry is
+## (yaw, pitch) in degrees. 0 is front-on; 1-4 look from the left, 6-9 from the
+## right, and 5 is the middle front-on but pitched down.
+const ENTITY_Z := 0.5
+
+## Paper Mario style outline: a dark, slightly larger copy behind each object.
+const OUTLINE_COLOR := Color(0.03, 0.03, 0.05, 1.0)
+const OUTLINE_SPRITE_SCALE := 1.18
+const OUTLINE_MESH_SCALE := 1.10
 
 
 func _ready() -> void:
 	_tilemap = get_node_or_null(tilemap_path) as TileMapLayer
 	viewport.size = Vector2i(int(ROOM.x * render_scale), int(ROOM.y * render_scale))
+	viewport.transparent_bg = false
 	display.texture = viewport.get_texture()
 	display.scale = Vector2.ONE / render_scale
 	_configure_environment()
 	_place_camera()
+	_build_backdrop()
 	_build_floor()
 	_build_terrain()
 	_entities = Node3D.new()
@@ -190,6 +235,7 @@ func _make_mirror(visual: Node2D) -> Node3D:
 		sprite.pixel_size = 1.0
 		sprite.shaded = false
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sprite.add_child(_make_sprite_outline())
 		_entities.add_child(sprite)
 		return sprite
 
@@ -200,8 +246,38 @@ func _make_mirror(visual: Node2D) -> Node3D:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mesh.material_override = material
 	mesh.mesh = _polygon_mesh(polygon.polygon)
+	mesh.add_child(_make_mesh_outline(mesh.mesh))
 	_entities.add_child(mesh)
 	return mesh
+
+
+## A slightly larger, dark copy of a sprite sitting just behind it. It uses the
+## same texture so its silhouette becomes the Paper Mario style outline.
+func _make_sprite_outline() -> Sprite3D:
+	var outline := Sprite3D.new()
+	outline.name = "Outline"
+	outline.pixel_size = 1.0
+	outline.shaded = false
+	outline.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	outline.modulate = OUTLINE_COLOR
+	# Draw before the sprite so the sprite covers the middle of the silhouette.
+	outline.render_priority = -1
+	outline.scale = Vector3(OUTLINE_SPRITE_SCALE, OUTLINE_SPRITE_SCALE, 1.0)
+	outline.position = Vector3(0.0, 0.0, -0.3)
+	return outline
+
+
+func _make_mesh_outline(source: Mesh) -> MeshInstance3D:
+	var outline := MeshInstance3D.new()
+	outline.name = "Outline"
+	outline.mesh = source
+	var material := StandardMaterial3D.new()
+	material.albedo_color = OUTLINE_COLOR
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	outline.material_override = material
+	outline.scale = Vector3(OUTLINE_MESH_SCALE, OUTLINE_MESH_SCALE, 1.0)
+	outline.position = Vector3(0.0, 0.0, -0.3)
+	return outline
 
 
 func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
@@ -217,9 +293,13 @@ func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
 	if visual is AnimatedSprite2D:
 		var animated := visual as AnimatedSprite2D
 		if animated.sprite_frames != null:
-			(mirror as Sprite3D).texture = animated.sprite_frames.get_frame_texture(
+			var texture := animated.sprite_frames.get_frame_texture(
 				animated.animation, animated.frame
 			)
+			(mirror as Sprite3D).texture = texture
+			var outline := mirror.get_node_or_null("Outline") as Sprite3D
+			if outline != null:
+				outline.texture = texture
 
 
 func _polygon_mesh(polygon: PackedVector2Array) -> Mesh:
@@ -263,9 +343,13 @@ func _align_player_to_floor(active: bool) -> void:
 	(_player as Player).ground_offset_px = offset
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _player_light != null and _player != null and is_instance_valid(_player):
 		_player_light.position = _to_3d(_player.global_position) + player_light_offset
+	if _cloud_material != null:
+		_cloud_material.uv1_offset.x = fmod(
+			_cloud_material.uv1_offset.x + cloud_scroll_speed * delta, 1.0
+		)
 	_sync_entities()
 
 
@@ -294,7 +378,8 @@ func _configure_environment() -> void:
 		sun.shadow_enabled = sun_shadows
 
 	# Clear to transparent so the 2D Background ColorRect shows through.
-	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.0, 0.0, 0.0, 1.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = ambient_color
 	env.ambient_light_energy = ambient_energy
@@ -323,15 +408,28 @@ func _place_camera() -> void:
 	position.x += camera_x_shift
 	position.y += camera_y_shift
 
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = ortho_size
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	# Auto FOV frames the room; a positive camera_fov_degrees overrides it.
+	if camera_fov_degrees > 0.0:
+		camera.fov = camera_fov_degrees
+	else:
+		camera.fov = rad_to_deg(2.0 * atan((ROOM.y * 0.5) / camera_distance))
 	camera.position = position
 	camera.look_at(target, Vector3.UP)
 	camera.near = 1.0
 	camera.far = camera_distance + floor_length + 3000.0
 
 
+## Scale a plane at [param depth] behind the play plane so it projects to the
+## same screen area under the perspective camera.
+func _perspective_scale(depth: float) -> float:
+	var pitch := deg_to_rad(camera_pitch_degrees)
+	return (camera_distance + depth * cos(pitch)) / camera_distance
+
+
 func _build_floor() -> void:
+	if not floor_enabled:
+		return
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(floor_half_width * 2.0, floor_length)
 
@@ -340,9 +438,63 @@ func _build_floor() -> void:
 	_floor_mesh.mesh = plane
 	_floor_mesh.material_override = _make_floor_material()
 	_floor_mesh.position = Vector3(
-		ROOM.x * 0.5, -GROUND_2D_Y + 0.5, -floor_length * 0.5
+		ROOM.x * 0.5, -GROUND_2D_Y - 1.5, -floor_length * 0.5
 	)
 	generated.add_child(_floor_mesh)
+
+
+func _build_backdrop() -> void:
+	if not backdrop_enabled:
+		return
+
+	# A plane parallel to the play plane, sitting behind the terrain. It shares
+	# the play plane's orientation and is scaled for the perspective camera so it
+	# projects to exactly the level's bounds (outside stays black).
+	var depth := terrain_depth + backdrop_depth_margin
+	var size := Vector2(ROOM.x, ROOM.y) * backdrop_scale * _perspective_scale(depth)
+
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = backdrop_color
+	if background_texture != null:
+		material.albedo_texture = background_texture
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+
+	var quad := QuadMesh.new()
+	quad.size = size
+	var backdrop := MeshInstance3D.new()
+	backdrop.name = "Backdrop"
+	backdrop.mesh = quad
+	backdrop.material_override = material
+	backdrop.position = Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, -depth)
+	generated.add_child(backdrop)
+
+	if cloud_texture == null:
+		return
+
+	# A second plane just in front of the back wall, tiled horizontally and
+	# scrolled over time.
+	var cloud_material := StandardMaterial3D.new()
+	cloud_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cloud_material.albedo_texture = cloud_texture
+	cloud_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	cloud_material.texture_repeat = true
+	# The cloud art has an alpha channel; without alpha blending the transparent
+	# areas render opaque and hide the sky behind them.
+	cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cloud_material.uv1_scale = Vector3(maxf(cloud_repeats, 0.01), 1.0, 1.0)
+
+	var cloud_depth := depth - cloud_depth_offset
+	var cloud_size := Vector2(ROOM.x, ROOM.y) * backdrop_scale * _perspective_scale(cloud_depth)
+	var cloud_quad := QuadMesh.new()
+	cloud_quad.size = cloud_size
+	var clouds := MeshInstance3D.new()
+	clouds.name = "Clouds"
+	clouds.mesh = cloud_quad
+	clouds.material_override = cloud_material
+	clouds.position = Vector3(ROOM.x * 0.5, -ROOM.y * 0.5, -cloud_depth)
+	generated.add_child(clouds)
+	_cloud_material = cloud_material
 
 
 func _make_floor_material() -> ShaderMaterial:
@@ -392,8 +544,8 @@ func _build_terrain() -> void:
 	var tile_set := layer.tile_set
 	var tile_size := Vector2(tile_set.tile_size) if tile_set != null else Vector2(TILE, TILE)
 
-	# Group cells by tile type (source + atlas coords) so each type is meshed
-	# once and textured with its own atlas region.
+	# Group cells by tile type so each type's front faces can show its atlas art
+	# (the other faces all use the grass top texture).
 	var groups: Dictionary = {}
 	for cell in cells:
 		var source_id := layer.get_cell_source_id(cell)
@@ -477,10 +629,17 @@ func _add_rect_box(st: SurfaceTool, rect: Rect2i, tile_size: Vector2) -> void:
 	var h := float(rect.size.y)
 	var d := terrain_depth / tile_size.y
 
-	# front (+Z)
-	_add_quad(st, Vector3(x0, bottom, front), Vector3(x0, top, front),
-		Vector3(x1, top, front), Vector3(x1, bottom, front), Vector3(0, 0, 1),
-		Vector2(0, h), Vector2(0, 0), Vector2(w, 0), Vector2(w, h))
+	# front (+Z) - one quad per tile, UVs 0..1, so filtering doesn't bleed across
+	# the atlas region at the tile boundaries (which showed as seams).
+	for ty in rect.size.y:
+		for tx in rect.size.x:
+			var fx0 := (rect.position.x + tx) * tile_size.x
+			var fx1 := fx0 + tile_size.x
+			var fy0 := -(rect.position.y + ty) * tile_size.y
+			var fy1 := fy0 - tile_size.y
+			_add_quad(st, Vector3(fx0, fy1, front), Vector3(fx0, fy0, front),
+				Vector3(fx1, fy0, front), Vector3(fx1, fy1, front), Vector3(0, 0, 1),
+				Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1))
 	# back (-Z)
 	_add_quad(st, Vector3(x1, bottom, back), Vector3(x1, top, back),
 		Vector3(x0, top, back), Vector3(x0, bottom, back), Vector3(0, 0, -1),
@@ -530,23 +689,21 @@ func _make_tile_material(layer: TileMapLayer, key: Vector3i) -> ShaderMaterial:
 	material.shader = preload("res://scenes/world3d/tile_terrain.gdshader")
 	material.set_shader_parameter("tint", Vector3(terrain_color.r, terrain_color.g, terrain_color.b))
 	material.set_shader_parameter("roughness_value", terrain_roughness)
+	material.set_shader_parameter("top_texture", top_texture)
+	material.set_shader_parameter("top_uv_scale", top_texture_uv_scale)
 
-	var tile_set := layer.tile_set
-	if tile_set == null:
+	# Front faces use the high-res atlas (not the tiny TileSet region) so the
+	# tile art stays crisp.
+	if terrain_atlas == null:
 		return material
-	var source := tile_set.get_source(key.x) as TileSetAtlasSource
-	if source == null or source.texture == null:
-		return material
-
-	var atlas_size := Vector2(source.texture.get_size())
-	var region := Vector2(source.get_texture_region_size())
-	var origin := Vector2(key.y, key.z) * region
-	material.set_shader_parameter("atlas", source.texture)
+	var columns := maxf(float(atlas_grid.x), 1.0)
+	var rows := maxf(float(atlas_grid.y), 1.0)
+	material.set_shader_parameter("atlas", terrain_atlas)
 	material.set_shader_parameter("region", Vector4(
-		origin.x / atlas_size.x,
-		origin.y / atlas_size.y,
-		region.x / atlas_size.x,
-		region.y / atlas_size.y
+		float(key.y) / columns,
+		float(key.z) / rows,
+		1.0 / columns,
+		1.0 / rows
 	))
 	return material
 
@@ -621,7 +778,7 @@ func _on_player_landed() -> void:
 	_spawn_burst(
 		_to_3d(_player.global_position) + Vector3(0.0, -8.0, 12.0),
 		Vector3.UP,
-		Color(0.78, 0.82, 0.9, 0.55),
+		Color(0.52, 0.36, 0.20, 0.75),
 		14,
 		45.0,
 		0.5
@@ -631,14 +788,26 @@ func _on_player_landed() -> void:
 func _on_player_dashed(direction: Vector2) -> void:
 	if not event_particles_enabled or _player == null:
 		return
-	var trail := -_to_3d(direction).normalized()
+	var dir3 := _to_3d(direction).normalized()
+	var origin := _to_3d(_player.global_position) + Vector3(0.0, -8.0, 12.0)
+	# Celeste-style dash: a burst trailing opposite the dash plus a little puff.
+	_spawn_burst(origin, -dir3, Color(0.82, 0.96, 1.0, 0.9), 28, 150.0, 0.35, 55.0, -40.0)
+	_spawn_burst(origin, Vector3.UP, Color(0.9, 1.0, 0.95, 0.7), 10, 70.0, 0.3, 120.0, -200.0)
+
+
+## Death burst, called by the Level when the player dies (also on give-up).
+func burst_death(at: Vector2) -> void:
+	if not event_particles_enabled:
+		return
 	_spawn_burst(
-		_to_3d(_player.global_position) + Vector3(0.0, -8.0, 14.0),
-		trail,
-		Color(0.6, 0.85, 1.0, 0.7),
-		16,
-		95.0,
-		0.35
+		_to_3d(at) + Vector3(0.0, -8.0, 14.0),
+		Vector3.UP,
+		Color(0.85, 1.0, 0.85, 0.95),
+		34,
+		130.0,
+		0.7,
+		180.0,
+		-120.0
 	)
 
 
@@ -648,7 +817,9 @@ func _spawn_burst(
 	color: Color,
 	amount: int,
 	speed: float,
-	life: float
+	life: float,
+	spread: float = 65.0,
+	gravity: float = -150.0
 ) -> void:
 	var particles := _make_particles(color, amount)
 	particles.one_shot = true
@@ -656,10 +827,10 @@ func _spawn_burst(
 	particles.lifetime = life
 	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT
 	particles.direction = direction if direction.length() > 0.01 else Vector3.UP
-	particles.spread = 65.0
+	particles.spread = spread
 	particles.initial_velocity_min = speed * 0.35
 	particles.initial_velocity_max = speed
-	particles.gravity = Vector3(0.0, -150.0, 0.0)
+	particles.gravity = Vector3(0.0, gravity, 0.0)
 	particles.scale_amount_min = 0.6
 	particles.scale_amount_max = 1.4
 	particles.position = position
