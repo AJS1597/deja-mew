@@ -47,6 +47,9 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var terrain_roughness: float = 0.9
 
 @export_group("Floor")
+## The big ground plane. Off by default now; a scrolling cloud background is
+## planned instead.
+@export var floor_enabled: bool = false
 @export var floor_half_width: float = 1700.0
 @export var floor_length: float = 900.0
 @export var floor_tint: Color = Color(0.66, 0.70, 0.64, 1.0)
@@ -63,7 +66,7 @@ const PLAYER_GROUND_OFFSET := 4.0
 ## A tilted plane behind the level (like the back glass of a cabinet). It is
 ## parallel to the play plane, so it tilts with the camera and gives the
 ## diorama a solid background instead of the flat 2D sky.
-@export var backdrop_enabled: bool = true
+@export var backdrop_enabled: bool = false
 @export var backdrop_color: Color = Color(0.06, 0.065, 0.08, 1.0)
 ## Distance behind the terrain's back faces.
 @export var backdrop_depth_margin: float = 60.0
@@ -95,10 +98,10 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var fill_rotation_degrees: Vector3 = Vector3(-14.0, 152.0, 0.0)
 
 @export_group("Particles")
-@export var ambient_dust_enabled: bool = true
+@export var ambient_dust_enabled: bool = false
 @export var ambient_dust_amount: int = 70
 @export var dust_color: Color = Color(0.85, 0.90, 1.0, 0.4)
-@export var event_particles_enabled: bool = true
+@export var event_particles_enabled: bool = false
 
 @onready var display: Sprite2D = $ViewportDisplay
 @onready var viewport: SubViewport = $SubViewport
@@ -380,6 +383,8 @@ func apply_view(index: int) -> void:
 
 
 func _build_floor() -> void:
+	if not floor_enabled:
+		return
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(floor_half_width * 2.0, floor_length)
 
