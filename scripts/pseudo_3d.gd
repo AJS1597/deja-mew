@@ -609,10 +609,17 @@ func _add_rect_box(st: SurfaceTool, rect: Rect2i, tile_size: Vector2) -> void:
 	var h := float(rect.size.y)
 	var d := terrain_depth / tile_size.y
 
-	# front (+Z)
-	_add_quad(st, Vector3(x0, bottom, front), Vector3(x0, top, front),
-		Vector3(x1, top, front), Vector3(x1, bottom, front), Vector3(0, 0, 1),
-		Vector2(0, h), Vector2(0, 0), Vector2(w, 0), Vector2(w, h))
+	# front (+Z) - one quad per tile, UVs 0..1, so filtering doesn't bleed across
+	# the atlas region at the tile boundaries (which showed as seams).
+	for ty in rect.size.y:
+		for tx in rect.size.x:
+			var fx0 := (rect.position.x + tx) * tile_size.x
+			var fx1 := fx0 + tile_size.x
+			var fy0 := -(rect.position.y + ty) * tile_size.y
+			var fy1 := fy0 - tile_size.y
+			_add_quad(st, Vector3(fx0, fy1, front), Vector3(fx0, fy0, front),
+				Vector3(fx1, fy0, front), Vector3(fx1, fy1, front), Vector3(0, 0, 1),
+				Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1))
 	# back (-Z)
 	_add_quad(st, Vector3(x1, bottom, back), Vector3(x1, top, back),
 		Vector3(x0, top, back), Vector3(x0, bottom, back), Vector3(0, 0, -1),

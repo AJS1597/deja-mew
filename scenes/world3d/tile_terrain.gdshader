@@ -15,7 +15,7 @@ uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 void fragment() {
 	vec3 color;
 	if (NORMAL.z > 0.5) {
-		vec2 uv = region.xy + fract(UV) * region.zw;
+		vec2 uv = region.xy + UV * region.zw;
 		color = texture(atlas, uv).rgb;
 	} else {
 		color = texture(top_texture, UV * top_uv_scale).rgb;
