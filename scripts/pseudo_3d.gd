@@ -35,6 +35,7 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var camera_pitch_degrees: float = 12.0
 @export var camera_yaw_degrees: float = -10.0
 ## 0 = auto (frame the room). Positive values override the perspective field of view.
+@export var camera_zoom_out: float = 1.08
 @export var camera_fov_degrees: float = 0.0
 @export var camera_distance: float = 420.0
 @export var camera_x_shift: float = 0.0
@@ -137,6 +138,7 @@ var _tilemap: TileMapLayer
 var _entities: Node3D
 var _mirrors: Dictionary = {}
 var _cloud_material: StandardMaterial3D
+var _camera_actual_distance: float = 420.0
 
 ## How far in front of the play plane 2D visuals are placed in 3D, so they draw
 ## over the terrain without z-fighting while still being depth-tested and fogged.
@@ -145,10 +147,15 @@ var _cloud_material: StandardMaterial3D
 ## right, and 5 is the middle front-on but pitched down.
 const ENTITY_Z := 0.5
 
-## Paper Mario style outline: a dark, slightly larger copy behind each object.
+## Paper Mario style outline: dark copies stamped in a ring around each object.
 const OUTLINE_COLOR := Color(0.03, 0.03, 0.05, 1.0)
-const OUTLINE_SPRITE_SCALE := 1.18
-const OUTLINE_MESH_SCALE := 1.10
+const OUTLINE_SPRITE_DIST := 7.0
+const OUTLINE_MESH_DIST := 2.0
+const OUTLINE_DIRS := [
+	Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, -1.0),
+	Vector2(0.7071, 0.7071), Vector2(-0.7071, 0.7071),
+	Vector2(0.7071, -0.7071), Vector2(-0.7071, -0.7071),
+]
 
 
 func _ready() -> void:
@@ -252,32 +259,36 @@ func _make_mirror(visual: Node2D) -> Node3D:
 
 
 ## A slightly larger, dark copy of a sprite sitting just behind it. It uses the
-## same texture so its silhouette becomes the Paper Mario style outline.
-func _make_sprite_outline() -> Sprite3D:
-	var outline := Sprite3D.new()
-	outline.name = "Outline"
-	outline.pixel_size = 1.0
-	outline.shaded = false
-	outline.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	outline.modulate = OUTLINE_COLOR
-	# Draw before the sprite so the sprite covers the middle of the silhouette.
-	outline.render_priority = -1
-	outline.scale = Vector3(OUTLINE_SPRITE_SCALE, OUTLINE_SPRITE_SCALE, 1.0)
-	outline.position = Vector3(0.0, 0.0, -0.3)
-	return outline
+## Stamps several dark copies of the sprite in a ring around it. Offsetting (not
+## scaling) gives a uniform-thickness Paper Mario outline.
+func _make_sprite_outline() -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "Outline"
+	for dir in OUTLINE_DIRS:
+		var copy := Sprite3D.new()
+		copy.pixel_size = 1.0
+		copy.shaded = false
+		copy.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		copy.modulate = OUTLINE_COLOR
+		copy.render_priority = -1
+		copy.position = Vector3(dir.x * OUTLINE_SPRITE_DIST, dir.y * OUTLINE_SPRITE_DIST, -0.3)
+		holder.add_child(copy)
+	return holder
 
 
-func _make_mesh_outline(source: Mesh) -> MeshInstance3D:
-	var outline := MeshInstance3D.new()
-	outline.name = "Outline"
-	outline.mesh = source
+func _make_mesh_outline(source: Mesh) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "Outline"
 	var material := StandardMaterial3D.new()
 	material.albedo_color = OUTLINE_COLOR
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	outline.material_override = material
-	outline.scale = Vector3(OUTLINE_MESH_SCALE, OUTLINE_MESH_SCALE, 1.0)
-	outline.position = Vector3(0.0, 0.0, -0.3)
-	return outline
+	for dir in OUTLINE_DIRS:
+		var copy := MeshInstance3D.new()
+		copy.mesh = source
+		copy.material_override = material
+		copy.position = Vector3(dir.x * OUTLINE_MESH_DIST, dir.y * OUTLINE_MESH_DIST, -0.3)
+		holder.add_child(copy)
+	return holder
 
 
 func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
@@ -296,10 +307,13 @@ func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
 			var texture := animated.sprite_frames.get_frame_texture(
 				animated.animation, animated.frame
 			)
-			(mirror as Sprite3D).texture = texture
-			var outline := mirror.get_node_or_null("Outline") as Sprite3D
+			var sprite := mirror as Sprite3D
+			sprite.texture = texture
+			sprite.modulate = animated.modulate
+			var outline := mirror.get_node_or_null("Outline")
 			if outline != null:
-				outline.texture = texture
+				for copy in outline.get_children():
+					(copy as Sprite3D).texture = texture
 
 
 func _polygon_mesh(polygon: PackedVector2Array) -> Mesh:
@@ -404,7 +418,11 @@ func _place_camera() -> void:
 		-sin(pitch),
 		-cos(pitch) * cos(yaw)
 	)
-	var position := target - direction * camera_distance
+	# Pull the camera back for the zoom-out while the FOV keeps framing the room
+	# from the nominal distance, so the view widens without extra distortion.
+	var distance := camera_distance * camera_zoom_out
+	_camera_actual_distance = distance
+	var position := target - direction * distance
 	position.x += camera_x_shift
 	position.y += camera_y_shift
 
@@ -417,14 +435,14 @@ func _place_camera() -> void:
 	camera.position = position
 	camera.look_at(target, Vector3.UP)
 	camera.near = 1.0
-	camera.far = camera_distance + floor_length + 3000.0
+	camera.far = distance + floor_length + 3000.0
 
 
 ## Scale a plane at [param depth] behind the play plane so it projects to the
 ## same screen area under the perspective camera.
 func _perspective_scale(depth: float) -> float:
 	var pitch := deg_to_rad(camera_pitch_degrees)
-	return (camera_distance + depth * cos(pitch)) / camera_distance
+	return (_camera_actual_distance + depth * cos(pitch)) / _camera_actual_distance
 
 
 func _build_floor() -> void:
