@@ -78,6 +78,11 @@ const PLAYER_GROUND_OFFSET := 4.0
 ## "back wall" at every camera angle. Shows the background image.
 @export var backdrop_enabled: bool = true
 @export var background_texture: Texture2D = preload("res://assets/background/background.jpg")
+## When the level number N has its own art
+## (`assets/background/sky_<N>.jpg` / `Clouds_<N>.png`) use it; otherwise fall
+## back to the textures above (level 1's sky), so levels without custom art
+## reuse background 1.
+@export var per_level_background: bool = true
 ## How much larger than the room the back wall is, so it still covers the view
 ## when the camera is yawed.
 @export var backdrop_scale: float = 1.0
@@ -172,6 +177,7 @@ func _ready() -> void:
 	display.texture = viewport.get_texture()
 	display.scale = Vector2.ONE / render_scale
 	_configure_environment()
+	_resolve_background()
 	_place_camera()
 	_build_backdrop()
 	_build_floor()
@@ -463,6 +469,23 @@ func _build_floor() -> void:
 		ROOM.x * 0.5, -GROUND_2D_Y - 1.5, -floor_length * 0.5
 	)
 	generated.add_child(_floor_mesh)
+
+
+## Picks this level's sky and cloud art from the level number when it exists.
+## Levels 1 and any level without custom art keep the exported textures.
+func _resolve_background() -> void:
+	if not per_level_background:
+		return
+	var level := get_parent()
+	var number := 1
+	if level != null and level.get("level_number") != null:
+		number = int(level.get("level_number"))
+	var sky_path := "res://assets/background/sky_%d.jpg" % number
+	var cloud_path := "res://assets/background/Clouds_%d.png" % number
+	if ResourceLoader.exists(sky_path):
+		background_texture = load(sky_path)
+	if ResourceLoader.exists(cloud_path):
+		cloud_texture = load(cloud_path)
 
 
 func _build_backdrop() -> void:

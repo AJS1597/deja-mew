@@ -11,6 +11,7 @@ signal dashed(direction: Vector2)
 
 const ANIM_IDLE := &"idle"
 const ANIM_WALK := &"walk"
+const ANIM_JUMP := &"jump"
 
 @export_group("Run")
 @export var max_run_speed: float = 180.0
@@ -268,18 +269,21 @@ func _do_wavedash() -> void:
 	wavedash_carry_timer = wavedash_carry_time
 
 
-## Plays the walk cycle while the cat is running on the ground, and the idle
-## cycle otherwise. Jump, dash, and wall states still share the idle animation
-## until each gets its own; add those cases here.
+## Plays the run cycle while the cat is running on the ground, and the idle
+## cycle otherwise. Airborne and dashing use the single-frame jump pose.
 func _update_animation() -> void:
 	if sprite == null:
 		return
 
-	var walking := not _is_dashing \
-		and is_on_floor() \
-		and velocity.y >= 0.0 \
+	var airborne := not is_on_floor()
+	var airborne_state := _is_dashing or airborne or velocity.y < 0.0
+	var walking := not airborne_state \
 		and absf(velocity.x) > walk_speed_threshold
-	var next := ANIM_WALK if walking else ANIM_IDLE
+	var next := ANIM_IDLE
+	if airborne_state:
+		next = ANIM_JUMP
+	elif walking:
+		next = ANIM_WALK
 	if sprite.animation != next:
 		sprite.animation = next
 

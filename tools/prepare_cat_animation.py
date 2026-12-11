@@ -45,6 +45,11 @@ def prepare(state: str, align: str = "center", scale_factor: int = 1) -> None:
     target = SPRITES / f"cat_{state}"
     paths = sorted(source.glob("*.png"))
     if not paths:
+        # Single-frame animation: a lone `<state>.png` inside the cat_<state> dir.
+        single = target / f"{state}.png"
+        if single.exists():
+            paths = [single]
+    if not paths:
         raise SystemExit(f"no PNGs in {source.relative_to(ROOT)}")
 
     images = []
