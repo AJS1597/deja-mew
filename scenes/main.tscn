@@ -10,11 +10,16 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/level_07.tscn" id="8_muem4"]
 [ext_resource type="PackedScene" path="res://scenes/levels/level_08.tscn" id="9_dp3eg"]
 [ext_resource type="PackedScene" path="res://scenes/levels/level_09.tscn" id="10_0ld40"]
+[ext_resource type="AudioStream" path="res://assets/music/deja_mew.ogg" id="11_music"]
 
 [node name="Main" type="Node" unique_id=2094338778]
 process_mode = 3
 script = ExtResource("1_choun")
 levels = Array[PackedScene]([ExtResource("2_ya4ey"), ExtResource("3_eb6dy"), ExtResource("4_trceg"), ExtResource("5_a8y0u"), ExtResource("6_jkv2x"), ExtResource("7_jbj1t"), ExtResource("8_muem4"), ExtResource("9_dp3eg"), ExtResource("10_0ld40")])
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("11_music")
+autoplay = true
 
 [node name="LevelHolder" type="Node2D" parent="." unique_id=1098403256]
 

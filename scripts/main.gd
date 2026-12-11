@@ -157,6 +157,12 @@ func quit_to_level_select() -> void:
 
 
 func quit_game() -> void:
+	# Release the music stream before quitting so it isn't reported as a
+	# resource still in use at exit.
+	var music := get_node_or_null("Music") as AudioStreamPlayer
+	if music != null:
+		music.stop()
+		music.stream = null
 	get_tree().quit()
 
 
