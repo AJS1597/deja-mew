@@ -159,6 +159,11 @@ const OUTLINE_DIRS := [
 	Vector2(0.7071, -0.7071), Vector2(-0.7071, -0.7071),
 ]
 
+## Transparent render order (higher draws later / on top): clouds, then the
+## stamped entity outlines, then the entity sprites themselves.
+const CLOUD_RENDER_PRIORITY := -2
+const OUTLINE_RENDER_PRIORITY := -1
+
 
 func _ready() -> void:
 	_tilemap = get_node_or_null(tilemap_path) as TileMapLayer
@@ -272,7 +277,7 @@ func _make_sprite_outline() -> Node3D:
 		copy.shaded = false
 		copy.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		copy.modulate = OUTLINE_COLOR
-		copy.render_priority = -1
+		copy.render_priority = OUTLINE_RENDER_PRIORITY
 		copy.position = Vector3(dir.x * OUTLINE_SPRITE_DIST, dir.y * OUTLINE_SPRITE_DIST, -0.3)
 		holder.add_child(copy)
 	return holder
@@ -497,6 +502,10 @@ func _build_backdrop() -> void:
 	cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cloud_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cloud_material.uv1_scale = Vector3(maxf(cloud_repeats, 0.01), 1.0, 1.0)
+	# Transparent objects are sorted by render priority, not depth, so the entity
+	# sprites (and their outlines) sort over the clouds only if the clouds draw
+	# first. Push the clouds to the back of the transparent queue.
+	cloud_material.render_priority = CLOUD_RENDER_PRIORITY
 
 	var clouds := MeshInstance3D.new()
 	clouds.name = "Clouds"
