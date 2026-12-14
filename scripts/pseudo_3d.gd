@@ -322,6 +322,14 @@ func _build_tile_mirror(layer: TileMapLayer) -> Node3D:
 	var tile_set := layer.tile_set
 	var tile_size := Vector2(tile_set.tile_size) if tile_set != null else Vector2(TILE, TILE)
 
+	# A tileset tagged `_flat` (the spike tileset) is drawn as upright quads the
+	# way the old hazard polygon was, instead of extruded boxes.
+	if tile_set != null and tile_set.has_meta("_flat"):
+		holder.set_meta("_flat", true)
+		_build_flat_tiles(holder, layer, tile_size)
+		_entities.add_child(holder)
+		return holder
+
 	var groups: Dictionary = {}
 	for cell in layer.get_used_cells():
 		var source_id := layer.get_cell_source_id(cell)
@@ -348,6 +356,36 @@ func _build_tile_mirror(layer: TileMapLayer) -> Node3D:
 
 	_entities.add_child(holder)
 	return holder
+
+
+## One upright textured quad per tile, for flat tiles like spikes.
+func _build_flat_tiles(holder: Node3D, layer: TileMapLayer, tile_size: Vector2) -> void:
+	var source := layer.tile_set.get_source(0) as TileSetAtlasSource
+	var texture: Texture2D = source.texture if source != null else null
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for cell in layer.get_used_cells():
+		var x0 := cell.x * tile_size.x
+		var x1 := x0 + tile_size.x
+		var y0 := -cell.y * tile_size.y
+		var y1 := y0 - tile_size.y
+		_add_quad(st, Vector3(x0, y1, 0.0), Vector3(x0, y0, 0.0),
+			Vector3(x1, y0, 0.0), Vector3(x1, y1, 0.0), Vector3(0, 0, 1),
+			Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1))
+
+	var instance := MeshInstance3D.new()
+	instance.name = "FlatTiles"
+	instance.mesh = st.commit()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_texture = texture
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	instance.material_override = material
+	holder.add_child(instance)
+
 
 
 ## A slightly larger, dark copy of a sprite sitting just behind it. It uses the
@@ -385,15 +423,16 @@ func _make_mesh_outline(source: Mesh) -> Node3D:
 
 func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
 	if visual is TileMapLayer:
-		# A platform's extruded tiles sit at the play plane (z = 0), like terrain,
-		# not at the entity plane.
+		# A platform's extruded tiles sit at the play plane (z = 0), like terrain;
+		# flat tiles (spikes) sit at the entity plane so terrain does not hide them.
 		var layer_transform := visual.global_transform
 		var layer_basis := Basis()
 		layer_basis.x = Vector3(layer_transform.x.x, -layer_transform.x.y, 0.0)
 		layer_basis.y = Vector3(-layer_transform.y.x, layer_transform.y.y, 0.0)
 		layer_basis.z = Vector3(0.0, 0.0, 1.0)
+		var layer_z := ENTITY_Z if mirror.has_meta("_flat") else 0.0
 		mirror.transform = Transform3D(layer_basis, Vector3(
-			layer_transform.origin.x, -layer_transform.origin.y, 0.0
+			layer_transform.origin.x, -layer_transform.origin.y, layer_z
 		))
 		return
 

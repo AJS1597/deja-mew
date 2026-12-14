@@ -9,12 +9,11 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/door.tscn" id="6_836dv"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="7_6shqt"]
 [ext_resource type="PackedScene" path="res://scenes/objects/pressure_button.tscn" id="7_ot78m"]
-[ext_resource type="PackedScene" path="res://scenes/objects/hazard.tscn" id="9_c1tix"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="9_de7pb"]
 [ext_resource type="Script" path="res://scripts/door.gd" id="11_5j0jk"]
 [ext_resource type="Script" path="res://scripts/pressure_button.gd" id="13_vqqq3"]
-[ext_resource type="Script" path="res://scripts/hazard.gd" id="15_nnt6u"]
 [ext_resource type="PackedScene" path="res://scenes/world3d/pseudo_3d.tscn" id="90_pseudo"]
+[ext_resource type="TileSet" path="res://resources/spike_tileset.tres" id="20_spike"]
 
 [node name="Level05" type="Node2D" unique_id=988591841]
 script = ExtResource("1_836dv")
@@ -34,6 +33,11 @@ script = ExtResource("3_27puk")
 [node name="Solid" type="TileMapLayer" parent="." unique_id=183669401]
 tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAACAAEAAAAAAAIAAAACAAEAAAAAAAQAAAACAAEAAAAAAAUAAAACAAEAAAAAAAYAAAACAAEAAAAAAAcAAAACAAEAAAAAAAgAAAACAAEAAAAAAAkAAAACAAEAAAAAAAoAAAACAAEAAAAAAAsAAAACAAEAAAAAAAwAAAACAAEAAAAAAA0AAAACAAEAAAAAAA4AAAACAAEAAAAAAA8AAAACAAEAAAAAABAAAAACAAEAAAAAABEAAAAAAAIAAAABAAAAAAABAAAAAAABABEAAAABAAAAAAACAAAAAAABAAAAAAACABEAAAABAAAAAAADAAAAAAABAAAAAAADABEAAAABAAAAAAAEAAAAAAABAAAAAAAEABEAAAABAAAAAAAFAAAAAAABAAAAAAAFABEAAAABAAAAAAAGAAAAAAABAAAAAAAHAAAAAAABAAAAAAAHABEAAAABAAAAAAAIAAAAAAABAAAAAAAIABEAAAABAAAAAAAJAAAAAAABAAAAAAAJABEAAAABAAAAAAAKAAAAAAABAAAAAAAKABEAAAABAAAAAAALAAAAAAABAAAAAAALABEAAAABAAAAAAAMAAAAAAABAAAAAAAMABEAAAABAAAAAAANAAAAAAABAAAAAAANABEAAAABAAAAAAAOAAAAAAABAAAAAAAOABEAAAABAAAAAAAPAAAAAAABAAAAAAAPABEAAAABAAAAAAAQAAAAAAABAAAAAAAQABEAAAABAAAAAAARAAAAAAABAAAAAAARABEAAAABAAAAAAASAAAAAAABAAAAAAASABEAAAABAAAAAAATAAAAAAABAAAAAAATABEAAAABAAAAAAAUAAAAAAABAAAAAAAUABEAAAABAAAAAAAVAAAAAAABAAAAAAAVABEAAAABAAAAAAAWAAAAAAABAAAAAAAWABEAAAABAAAAAAAXAAAAAAABAAAAAAAXABEAAAABAAAAAAAYAAAAAAABAAAAAAAYABEAAAABAAAAAAAZAAAAAAABAAAAAAAZABEAAAABAAAAAAAaAAAAAAABAAAAAAAaABEAAAABAAAAAAAbAAAAAAABAAAAAAAbABEAAAABAAAAAAAcAAAAAAABAAAAAAAcABEAAAABAAAAAAAdAAAAAAABAAAAAAAdABEAAAABAAAAAAAeAAAAAAABAAAAAAAeABEAAAABAAAAAAAfAAAAAAACAAAAAAAfAAEAAAACAAEAAAAfAAIAAAACAAEAAAAfAAMAAAACAAEAAAAfAAQAAAACAAEAAAAfAAUAAAACAAEAAAAfAAYAAAACAAEAAAAfAAcAAAACAAEAAAAfAAgAAAACAAEAAAAfAAkAAAACAAEAAAAfAAoAAAACAAEAAAAfAAsAAAACAAEAAAAfAAwAAAACAAEAAAAfAA0AAAACAAEAAAAfAA4AAAACAAEAAAAfAA8AAAACAAEAAAAfABAAAAACAAEAAAAfABEAAAACAAIAAAAGAA0AAAACAAEAAAAGAAwAAAACAAEAAAAGAAsAAAACAAEAAAAGAAoAAAACAAEAAAAGAAkAAAACAAEAAAAGAAgAAAACAAEAAAAGAAcAAAACAAEAAAAGAAYAAAACAAEAAAAGAAUAAAACAAEAAAAGABEAAAABAAAAAAAAAAMAAAACAAEAAAAGAAQAAAACAAEAAAAGAAMAAAACAAEAAAAGAAIAAAACAAEAAAAGAAEAAAACAAEAAAA=")
 tile_set = ExtResource("4_kkx70")
+
+[node name="Hazards" type="TileMapLayer" parent="."]
+z_index = 2
+tile_set = ExtResource("20_spike")
+tile_map_data = PackedByteArray(0, 0, 8, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
 [node name="Spawn" type="Marker2D" parent="." unique_id=1511406942]
 position = Vector2(40, 262)
@@ -81,10 +85,3 @@ collision_layer = 0
 collision_mask = 3
 monitorable = false
 script = ExtResource("13_vqqq3")
-
-[node name="Hazard" type="Area2D" parent="." unique_id=1550360245 instance=ExtResource("9_c1tix")]
-position = Vector2(293, 265)
-scale = Vector2(20, 1)
-collision_layer = 0
-monitorable = false
-script = ExtResource("15_nnt6u")

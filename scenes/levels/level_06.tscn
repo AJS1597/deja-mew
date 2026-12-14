@@ -8,9 +8,9 @@
 [ext_resource type="Script" path="res://scripts/player.gd" id="5_tg547"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_6vksy"]
 [ext_resource type="PackedScene" path="res://scenes/objects/pressure_button.tscn" id="7_6h3uw"]
-[ext_resource type="PackedScene" path="res://scenes/objects/hazard.tscn" id="8_17n5y"]
 [ext_resource type="PackedScene" path="res://scenes/objects/door.tscn" id="9_tg547"]
 [ext_resource type="PackedScene" path="res://scenes/world3d/pseudo_3d.tscn" id="90_pseudo"]
+[ext_resource type="TileSet" path="res://resources/spike_tileset.tres" id="20_spike"]
 
 [node name="Level06" type="Node2D" unique_id=988591841]
 script = ExtResource("1_yc2un")
@@ -30,6 +30,11 @@ script = ExtResource("3_17n5y")
 [node name="Solid" type="TileMapLayer" parent="." unique_id=183669401]
 tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAACAAEAAAAAAAIAAAACAAEAAAAAAAMAAAACAAEAAAAAAAQAAAACAAEAAAAAAAUAAAACAAEAAAAAAAYAAAACAAEAAAAAAAcAAAACAAEAAAAAAAgAAAACAAEAAAAAAAkAAAACAAEAAAAAAAoAAAACAAEAAAAAAAsAAAACAAEAAAAAAAwAAAACAAEAAAAAAA0AAAACAAEAAAAAAA4AAAACAAEAAAAAAA8AAAACAAEAAAAAABAAAAACAAEAAAAAABEAAAAAAAIAAAABAAAAAAABAAAAAAABABEAAAABAAAAAAACAAAAAAABAAAAAAACABEAAAABAAAAAAADAAAAAAABAAAAAAADABEAAAABAAAAAAAEAAAAAAABAAAAAAAEABEAAAABAAAAAAAFAAAAAAABAAAAAAAFABEAAAABAAAAAAAGAAAAAAABAAAAAAAGABEAAAABAAAAAAAHAAAAAAABAAAAAAAHABEAAAABAAAAAAAIAAAAAAABAAAAAAAIABEAAAABAAAAAAAJAAAAAAABAAAAAAAJABEAAAABAAAAAAAKAAAAAAABAAAAAAAKABEAAAABAAAAAAALAAAAAAABAAAAAAALABEAAAABAAAAAAAMAAAAAAABAAAAAAAMABEAAAABAAAAAAANAAAAAAABAAAAAAANABEAAAABAAAAAAAOAAAAAAABAAAAAAAOABEAAAABAAAAAAAPAAAAAAABAAAAAAAPABEAAAABAAAAAAAQAAAAAAABAAAAAAAQABEAAAABAAAAAAARAAAAAAABAAAAAAARABEAAAABAAAAAAASAAAAAAABAAAAAAASABEAAAABAAAAAAATAAAAAAABAAAAAAATABEAAAABAAAAAAAUAAAAAAABAAAAAAAUABEAAAABAAAAAAAVAAAAAAABAAAAAAAVABEAAAABAAAAAAAWAAAAAAABAAAAAAAWABEAAAABAAAAAAAXAAAAAAABAAAAAAAXABEAAAABAAAAAAAYAAAAAAABAAAAAAAYABEAAAABAAAAAAAZAAAAAAABAAAAAAAZABEAAAABAAAAAAAaAAAAAAABAAAAAAAaABEAAAABAAAAAAAbAAAAAAABAAAAAAAbABEAAAABAAAAAAAcAAAAAAABAAAAAAAcABEAAAABAAAAAAAdAAAAAAABAAAAAAAdABEAAAABAAAAAAAeAAAAAAABAAAAAAAeABEAAAABAAAAAAAfAAAAAAACAAAAAAAfAAEAAAACAAEAAAAfAAIAAAACAAEAAAAfAAMAAAACAAEAAAAfAAQAAAACAAEAAAAfAAUAAAACAAEAAAAfAAYAAAACAAEAAAAfAAcAAAACAAEAAAAfAAgAAAACAAEAAAAfAAkAAAACAAEAAAAfAAoAAAACAAEAAAAfAAsAAAACAAEAAAAfAAwAAAACAAEAAAAfAA0AAAACAAEAAAAfAA4AAAACAAEAAAAfAA8AAAACAAEAAAAfABAAAAACAAEAAAAfABEAAAACAAIAAAA=")
 tile_set = ExtResource("4_tg547")
+
+[node name="Hazards" type="TileMapLayer" parent="."]
+z_index = 2
+tile_set = ExtResource("20_spike")
+tile_map_data = PackedByteArray(0, 0, 15, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
 [node name="Spawn" type="Marker2D" parent="." unique_id=1511406942]
 position = Vector2(40, 262)
@@ -58,21 +63,6 @@ position = Vector2(204, 215)
 
 [node name="PressureButton5" parent="." unique_id=1685915212 instance=ExtResource("7_6h3uw")]
 position = Vector2(314, 215)
-
-[node name="Hazard" parent="." unique_id=366016248 instance=ExtResource("8_17n5y")]
-position = Vector2(250, 74)
-
-[node name="Hazard2" parent="." unique_id=651269380 instance=ExtResource("8_17n5y")]
-position = Vector2(159, 139)
-
-[node name="Hazard3" parent="." unique_id=1914283403 instance=ExtResource("8_17n5y")]
-position = Vector2(204, 217)
-
-[node name="Hazard4" parent="." unique_id=214873990 instance=ExtResource("8_17n5y")]
-position = Vector2(314, 217)
-
-[node name="Hazard5" parent="." unique_id=568322336 instance=ExtResource("8_17n5y")]
-position = Vector2(339, 138)
 
 [node name="Door" parent="." unique_id=504627146 node_paths=PackedStringArray("buttons") instance=ExtResource("9_tg547")]
 position = Vector2(450, 128)

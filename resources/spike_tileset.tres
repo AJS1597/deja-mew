@@ -1,0 +1,15 @@
+[gd_resource type="TileSet" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/tiles/spike/spike.png" id="1_spike"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_spike"]
+texture = ExtResource("1_spike")
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:0/0/physics_layer_0/polygon_0/one_way = false
+
+[resource]
+tile_size = Vector2i(16, 16)
+physics_layer_0/collision_layer = 2
+metadata/_flat = true
+sources/0 = SubResource("TileSetAtlasSource_spike")

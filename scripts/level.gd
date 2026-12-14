@@ -46,6 +46,7 @@ func _ready() -> void:
 	hud.set_hint(hint)
 
 	exit.body_entered.connect(_on_exit_body_entered)
+	_spawn_spike_hazards()
 	_connect_hazards()
 	_start_recording()
 
@@ -194,6 +195,27 @@ func _reset_world() -> void:
 	for node in get_tree().get_nodes_in_group("resettable"):
 		if is_ancestor_of(node) and node.has_method("reset_state"):
 			node.call("reset_state")
+
+
+func _spawn_spike_hazards() -> void:
+	var layer := get_node_or_null("Hazards") as TileMapLayer
+	if layer == null:
+		return
+	# The tiles are the visual; the kill areas are generated from them.
+	layer.collision_enabled = false
+	var tile_size := Vector2(16, 16)
+	if layer.tile_set != null:
+		tile_size = Vector2(layer.tile_set.tile_size)
+	for cell in layer.get_used_cells():
+		var hazard := Area2D.new()
+		hazard.set_script(load("res://scripts/hazard.gd"))
+		hazard.position = Vector2(cell) * tile_size + tile_size * 0.5
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = tile_size
+		shape.shape = rect
+		hazard.add_child(shape)
+		add_child(hazard)
 
 
 func _connect_hazards() -> void:

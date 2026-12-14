@@ -9,83 +9,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_ke6ln"]
 [ext_resource type="PackedScene" path="res://scenes/objects/pressure_button.tscn" id="7_ubdts"]
 [ext_resource type="PackedScene" path="res://scenes/objects/door.tscn" id="8_0p0qm"]
-[ext_resource type="Script" uid="uid://bl3sr2pdv511l" path="res://scripts/moving_platform.gd" id="9_ke6ln"]
-[ext_resource type="PackedScene" path="res://scenes/objects/hazard.tscn" id="10_30ggj"]
 [ext_resource type="PackedScene" path="res://scenes/world3d/pseudo_3d.tscn" id="90_pseudo"]
-
-[sub_resource type="Animation" id="Animation_ll65p"]
-resource_name = "Move"
-length = 3.0
-loop_mode = 1
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("PlatformBody:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 1.5, 3),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Vector2(0, 0), Vector2(0, -64), Vector2(0, 0)]
-}
-
-[sub_resource type="Animation" id="Animation_ubdts"]
-length = 0.001
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Hazard:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector2(240.00002, 120)]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_fja67"]
-_data = {
-&"Move": SubResource("Animation_ll65p"),
-&"RESET": SubResource("Animation_ubdts")
-}
-
-[sub_resource type="Animation" id="Animation_18kj7"]
-resource_name = "hazardous platform"
-length = 5.0
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Hazard:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 5),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector2(240, 56), Vector2(240, 120)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("PlatformBody:position")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector2(0, 0)]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_p8tmb"]
-_data = {
-&"hazardous platform": SubResource("Animation_18kj7")
-}
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_cr5dy"]
-size = Vector2(48, 12)
+[ext_resource type="PackedScene" path="res://scenes/objects/moving_platform.tscn" id="17_mp"]
+[ext_resource type="TileSet" path="res://resources/spike_tileset.tres" id="20_spike"]
 
 [node name="Level07" type="Node2D" unique_id=988591841]
 script = ExtResource("1_6u67p")
@@ -144,77 +70,31 @@ position = Vector2(440, 32)
 [node name="PressureButton6" parent="." unique_id=617886421 instance=ExtResource("7_ubdts")]
 position = Vector2(412, 48)
 
-[node name="MovingPlatform" type="AnimationPlayer" parent="." unique_id=769129079]
-root_node = NodePath(".")
-callback_mode_process = 0
-libraries/ = SubResource("AnimationLibrary_fja67")
-libraries/Hazard = SubResource("AnimationLibrary_p8tmb")
-script = ExtResource("9_ke6ln")
-animation_name = &"Hazard/hazardous platform"
+[node name="Hazards" type="TileMapLayer" parent="."]
+z_index = 2
+tile_set = ExtResource("20_spike")
+tile_map_data = PackedByteArray(0, 0, 6, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
-[node name="Hazard" parent="MovingPlatform" unique_id=1594796183 instance=ExtResource("10_30ggj")]
-position = Vector2(240.00002, 120)
-rotation = 3.1415927
-scale = Vector2(20, 1)
+[node name="SpikePlatformA" type="AnimatableBody2D" parent="." node_paths=PackedStringArray("buttons") instance=ExtResource("17_mp")]
+position = Vector2(96, 152)
+waypoints = PackedVector2Array(0, 0, 0, 48)
+travel_time = 3.0
+buttons = [NodePath("../PressureButton6")]
+[node name="Tiles" parent="SpikePlatformA" index="0"]
+tile_map_data = PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0)
 
-[node name="PlatformBody" type="AnimatableBody2D" parent="MovingPlatform" unique_id=58132647]
-collision_mask = 0
+[node name="SpikePlatformB" type="AnimatableBody2D" parent="." node_paths=PackedStringArray("buttons") instance=ExtResource("17_mp")]
+position = Vector2(224, 152)
+waypoints = PackedVector2Array(0, 0, 0, 48)
+travel_time = 3.0
+buttons = [NodePath("../PressureButton6")]
+[node name="Tiles" parent="SpikePlatformB" index="0"]
+tile_map_data = PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0)
 
-[node name="Visual" type="Polygon2D" parent="MovingPlatform/PlatformBody" unique_id=1141954467]
-position = Vector2(-48, -56)
-color = Color(0.33, 0.62, 0.62, 1)
-polygon = PackedVector2Array(-24, -6, 24, -6, 24, 6, -24, 6)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="MovingPlatform/PlatformBody" unique_id=981209550]
-position = Vector2(-43, -47)
-shape = SubResource("RectangleShape2D_cr5dy")
-
-[node name="MovingPlatform3" type="AnimationPlayer" parent="." unique_id=1350753176]
-root_node = NodePath(".")
-callback_mode_process = 0
-libraries/ = SubResource("AnimationLibrary_fja67")
-libraries/Hazard = SubResource("AnimationLibrary_p8tmb")
-script = ExtResource("9_ke6ln")
-animation_name = &"Hazard/hazardous platform"
-
-[node name="Hazard" parent="MovingPlatform3" unique_id=942011137 instance=ExtResource("10_30ggj")]
-position = Vector2(240.00002, 120)
-rotation = 3.1415927
-scale = Vector2(20, 1)
-
-[node name="PlatformBody" type="AnimatableBody2D" parent="MovingPlatform3" unique_id=1060642557]
-collision_mask = 0
-
-[node name="Visual" type="Polygon2D" parent="MovingPlatform3/PlatformBody" unique_id=1379548340]
-position = Vector2(-48, -56)
-color = Color(0.33, 0.62, 0.62, 1)
-polygon = PackedVector2Array(-24, -6, 24, -6, 24, 6, -24, 6)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="MovingPlatform3/PlatformBody" unique_id=1260677036]
-position = Vector2(-43, -47)
-shape = SubResource("RectangleShape2D_cr5dy")
-
-[node name="MovingPlatform2" type="AnimationPlayer" parent="." unique_id=1946576910]
-root_node = NodePath(".")
-callback_mode_process = 0
-libraries/ = SubResource("AnimationLibrary_fja67")
-libraries/Hazard = SubResource("AnimationLibrary_p8tmb")
-script = ExtResource("9_ke6ln")
-animation_name = &"Hazard/hazardous platform"
-
-[node name="Hazard" parent="MovingPlatform2" unique_id=320499587 instance=ExtResource("10_30ggj")]
-position = Vector2(240.00002, 120)
-rotation = 3.1415927
-scale = Vector2(20, 1)
-
-[node name="PlatformBody" type="AnimatableBody2D" parent="MovingPlatform2" unique_id=938812070]
-collision_mask = 0
-
-[node name="Visual" type="Polygon2D" parent="MovingPlatform2/PlatformBody" unique_id=1577927444]
-position = Vector2(-48, -56)
-color = Color(0.33, 0.62, 0.62, 1)
-polygon = PackedVector2Array(-24, -6, 24, -6, 24, 6, -24, 6)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="MovingPlatform2/PlatformBody" unique_id=959723377]
-position = Vector2(-43, -47)
-shape = SubResource("RectangleShape2D_cr5dy")
+[node name="SpikePlatformC" type="AnimatableBody2D" parent="." node_paths=PackedStringArray("buttons") instance=ExtResource("17_mp")]
+position = Vector2(352, 152)
+waypoints = PackedVector2Array(0, 0, 0, 48)
+travel_time = 3.0
+buttons = [NodePath("../PressureButton6")]
+[node name="Tiles" parent="SpikePlatformC" index="0"]
+tile_map_data = PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0)
