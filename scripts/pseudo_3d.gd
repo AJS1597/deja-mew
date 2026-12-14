@@ -112,6 +112,14 @@ const PLAYER_GROUND_OFFSET := 4.0
 @export var glow_enabled: bool = true
 @export var glow_intensity: float = 0.55
 
+@export_group("Time of Day")
+## When on, the sun/ambient/fill lights and the grass tint follow a
+## day -> sunset -> midnight ramp keyed to the level number, so the tiles pick
+## up the mood of the level's sky.
+@export var per_level_lighting: bool = true
+## How strongly the ramp tints the grass. 0 keeps the tiles untinted, 1 is full.
+@export_range(0.0, 1.0, 0.05) var lighting_tint_strength: float = 1.0
+
 @export_group("Player Light")
 @export var player_light_enabled: bool = true
 @export var player_light_color: Color = Color(1.0, 0.86, 0.62, 1.0)
@@ -169,6 +177,36 @@ const OUTLINE_DIRS := [
 const CLOUD_RENDER_PRIORITY := -2
 const OUTLINE_RENDER_PRIORITY := -1
 
+## Lighting keyframes for the day -> sunset -> midnight ramp (level 1 -> level 9).
+## `tint` multiplies the terrain albedo; the rest drive the 3D lights.
+const LIGHT_DAY := {
+	"tint": Color(0.90, 0.96, 1.0),
+	"sun": Color(1.0, 0.97, 0.90),
+	"sun_energy": 0.85,
+	"ambient": Color(0.52, 0.63, 0.82),
+	"ambient_energy": 0.65,
+	"fill": Color(0.45, 0.62, 1.0),
+	"fill_energy": 0.30,
+}
+const LIGHT_SUNSET := {
+	"tint": Color(1.0, 0.79, 0.60),
+	"sun": Color(1.0, 0.70, 0.46),
+	"sun_energy": 0.92,
+	"ambient": Color(0.86, 0.60, 0.50),
+	"ambient_energy": 0.62,
+	"fill": Color(0.74, 0.52, 0.56),
+	"fill_energy": 0.30,
+}
+const LIGHT_MIDNIGHT := {
+	"tint": Color(0.52, 0.60, 0.86),
+	"sun": Color(0.70, 0.80, 1.0),
+	"sun_energy": 0.60,
+	"ambient": Color(0.44, 0.50, 0.70),
+	"ambient_energy": 0.78,
+	"fill": Color(0.42, 0.52, 0.82),
+	"fill_energy": 0.34,
+}
+
 
 func _ready() -> void:
 	_tilemap = get_node_or_null(tilemap_path) as TileMapLayer
@@ -176,6 +214,7 @@ func _ready() -> void:
 	viewport.transparent_bg = false
 	display.texture = viewport.get_texture()
 	display.scale = Vector2.ONE / render_scale
+	_resolve_lighting()
 	_configure_environment()
 	_resolve_background()
 	_place_camera()
@@ -469,6 +508,50 @@ func _build_floor() -> void:
 		ROOM.x * 0.5, -GROUND_2D_Y - 1.5, -floor_length * 0.5
 	)
 	generated.add_child(_floor_mesh)
+
+
+## Applies the level's time-of-day lighting before the environment and terrain
+## are built, so the sun/ambient/fill colours and the grass tint match the sky.
+func _resolve_lighting() -> void:
+	if not per_level_lighting:
+		return
+	var level := get_parent()
+	var number := 1
+	var count := 9
+	if level != null:
+		if level.get("level_number") != null:
+			number = int(level.get("level_number"))
+		if level.get("level_count") != null:
+			count = maxi(int(level.get("level_count")), 2)
+	var t := clampf(float(number - 1) / float(count - 1), 0.0, 1.0)
+	var preset := _sample_lighting(t)
+	sun_color = preset["sun"] as Color
+	sun_energy = float(preset["sun_energy"])
+	ambient_color = preset["ambient"] as Color
+	ambient_energy = float(preset["ambient_energy"])
+	fill_color = preset["fill"] as Color
+	fill_energy = float(preset["fill_energy"])
+	terrain_color = Color(1.0, 1.0, 1.0).lerp(preset["tint"] as Color, lighting_tint_strength)
+
+
+## Blends the day/sunset/midnight keyframes for a normalised time [param t]
+## (0 = level 1, 1 = the last level), with sunset at the midpoint.
+func _sample_lighting(t: float) -> Dictionary:
+	if t <= 0.5:
+		return _blend_lighting(LIGHT_DAY, LIGHT_SUNSET, t * 2.0)
+	return _blend_lighting(LIGHT_SUNSET, LIGHT_MIDNIGHT, (t - 0.5) * 2.0)
+
+
+func _blend_lighting(a: Dictionary, b: Dictionary, w: float) -> Dictionary:
+	return {
+		"tint": (a["tint"] as Color).lerp(b["tint"], w),
+		"sun": (a["sun"] as Color).lerp(b["sun"], w),
+		"sun_energy": lerpf(a["sun_energy"], b["sun_energy"], w),
+		"ambient": (a["ambient"] as Color).lerp(b["ambient"], w),
+		"ambient_energy": lerpf(a["ambient_energy"], b["ambient_energy"], w),
+		"fill": (a["fill"] as Color).lerp(b["fill"], w),
+		"fill_energy": lerpf(a["fill_energy"], b["fill_energy"], w),
+	}
 
 
 ## Picks this level's sky and cloud art from the level number when it exists.
