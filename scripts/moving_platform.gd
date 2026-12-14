@@ -30,6 +30,9 @@ extends AnimatableBody2D
 @export_group("Visual")
 ## TileMapLayer whose painted tiles are the platform's look and collision.
 @export var tiles_path: NodePath = ^"Tiles"
+## Optional TileMapLayer of spikes on the platform (drawn flat, kills the player).
+## Its kill areas are children so they move with the platform.
+@export var spikes_path: NodePath = ^"Spikes"
 
 var _start := Vector2.ZERO
 var _progress := 0.0
@@ -47,6 +50,7 @@ func _ready() -> void:
 		_apply_progress(0.0)
 		return
 	add_to_group("resettable")
+	_setup_spike_hazards()
 	for button in buttons:
 		if button != null:
 			button.pressed_changed.connect(_on_button_changed)
@@ -151,6 +155,28 @@ func _rebuild_collision() -> void:
 		collider.shape = shape
 		collider.position = Vector2(cell) * tile_size + tile_size * 0.5
 		add_child(collider)
+
+
+## Spawns a kill area per spike tile so they move with the platform and are
+## picked up by the level's hazard wiring. The spike tiles are visual only.
+func _setup_spike_hazards() -> void:
+	var spikes := get_node_or_null(spikes_path) as TileMapLayer
+	if spikes == null:
+		return
+	spikes.collision_enabled = false
+	var tile_size := Vector2(16, 16)
+	if spikes.tile_set != null:
+		tile_size = Vector2(spikes.tile_set.tile_size)
+	for cell in spikes.get_used_cells():
+		var hazard := Area2D.new()
+		hazard.set_script(load("res://scripts/hazard.gd"))
+		hazard.position = Vector2(cell) * tile_size + tile_size * 0.5
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = tile_size
+		shape.shape = rect
+		hazard.add_child(shape)
+		add_child(hazard)
 
 
 ## Called by Level on reset and on ready.

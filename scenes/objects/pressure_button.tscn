@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/pressure_button.gd" id="1_button"]
+[ext_resource type="Texture2D" path="res://assets/sprites/door_button/button_sprite.png" id="2_btn_tex"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_button"]
 size = Vector2(24, 12)
@@ -11,9 +12,10 @@ collision_mask = 3
 monitorable = false
 script = ExtResource("1_button")
 
-[node name="Pad" type="Polygon2D" parent="."]
-color = Color(0.88, 0.63, 0.25, 1)
-polygon = PackedVector2Array(-12, -6, 12, -6, 12, 0, -12, 0)
+[node name="Pad" type="Sprite2D" parent="."]
+position = Vector2(0, -3)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("2_btn_tex")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -6)

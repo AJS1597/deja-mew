@@ -17,13 +17,16 @@ var is_pressed: bool = false
 var _was_pressed: bool = false
 var _reset_cooldown: float = 0.0
 
-@onready var pad: Polygon2D = $Pad
+@onready var pad: Sprite2D = $Pad
+
+var _pad_base_y: float = 0.0
 
 
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 1 | 2
 	add_to_group("resettable")
+	_pad_base_y = pad.position.y
 	_apply_visual(false)
 
 
@@ -60,5 +63,5 @@ func reset_state() -> void:
 func _apply_visual(pressed_now: bool) -> void:
 	if pad == null:
 		return
-	pad.color = PRESSED_COLOR if pressed_now else UNPRESSED_COLOR
-	pad.position = Vector2(0.0, PAD_DOWN_OFFSET if pressed_now else 0.0)
+	pad.position.y = _pad_base_y + (PAD_DOWN_OFFSET if pressed_now else 0.0)
+	pad.modulate = Color(1.0, 1.0, 1.0) if pressed_now else Color(0.82, 0.82, 0.82)

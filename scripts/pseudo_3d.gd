@@ -154,6 +154,8 @@ var _cloud_material: StandardMaterial3D
 var _camera_actual_distance: float = 420.0
 var _camera_position: Vector3 = Vector3.ZERO
 var _camera_forward: Vector3 = Vector3(0.0, 0.0, -1.0)
+## Cache of white silhouette textures (RGB forced white, alpha kept) for outlines.
+var _white_cache: Dictionary = {}
 
 ## How far in front of the play plane 2D visuals are placed in 3D, so they draw
 ## over the terrain without z-fighting while still being depth-tested and fogged.
@@ -276,7 +278,10 @@ func _sync_entities() -> void:
 
 
 func _collect_visuals(node: Node, out: Array[Node2D]) -> void:
-	if node is AnimatedSprite2D or node is Polygon2D \
+	# Never mirror Pseudo3D's own nodes (its ViewportDisplay is a Sprite2D).
+	if node == self:
+		return
+	if node is AnimatedSprite2D or node is Sprite2D or node is Polygon2D \
 			or (node is TileMapLayer and node != _tilemap):
 		out.append(node)
 		return
@@ -290,11 +295,16 @@ func _make_mirror(visual: Node2D) -> Node3D:
 	if visual is TileMapLayer:
 		return _build_tile_mirror(visual)
 
-	if visual is AnimatedSprite2D:
+	if visual is AnimatedSprite2D or visual is Sprite2D:
 		var sprite := Sprite3D.new()
 		sprite.pixel_size = 1.0
 		sprite.shaded = false
-		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		# Hand-drawn sprite art (door/button) reads better smooth; the cat frames
+		# stay nearest to match their look.
+		sprite.texture_filter = (
+			BaseMaterial3D.TEXTURE_FILTER_NEAREST if visual is AnimatedSprite2D
+			else BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		)
 		sprite.add_child(_make_sprite_outline())
 		_entities.add_child(sprite)
 		return sprite
@@ -423,6 +433,26 @@ func _tile_uv(uv: Vector2, flip_h: bool, flip_v: bool, transpose: bool) -> Vecto
 ## A slightly larger, dark copy of a sprite sitting just behind it. It uses the
 ## Stamps several dark copies of the sprite in a ring around it. Offsetting (not
 ## scaling) gives a uniform-thickness Paper Mario outline.
+## A solid-white version of a sprite texture (RGB white, alpha preserved) used
+## for the outline copies so the outline is white regardless of the art colour.
+func _white_texture(texture: Texture2D) -> Texture2D:
+	if texture == null:
+		return null
+	if _white_cache.has(texture):
+		return _white_cache[texture]
+	var image := texture.get_image()
+	if image == null:
+		return texture
+	image = image.duplicate()
+	image.convert(Image.FORMAT_RGBA8)
+	for y in image.get_height():
+		for x in image.get_width():
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, image.get_pixel(x, y).a))
+	var white := ImageTexture.create_from_image(image)
+	_white_cache[texture] = white
+	return white
+
+
 func _make_sprite_outline() -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Outline"
@@ -469,13 +499,27 @@ func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
 		return
 
 	var gt := visual.global_transform
-	var flip := -1.0 if (visual is AnimatedSprite2D and (visual as AnimatedSprite2D).flip_h) else 1.0
+	var flip := 1.0
+	if visual is AnimatedSprite2D and (visual as AnimatedSprite2D).flip_h:
+		flip = -1.0
+	elif visual is Sprite2D and (visual as Sprite2D).flip_h:
+		flip = -1.0
 
 	var basis := Basis()
 	basis.x = Vector3(gt.x.x, -gt.x.y, 0.0) * flip
 	basis.y = Vector3(-gt.y.x, gt.y.y, 0.0)
 	basis.z = Vector3(0.0, 0.0, 1.0)
 	mirror.transform = Transform3D(basis, Vector3(gt.origin.x, -gt.origin.y, ENTITY_Z))
+
+	if visual is Sprite2D and not (visual is AnimatedSprite2D):
+		var static_sprite := visual as Sprite2D
+		var sprite3d := mirror as Sprite3D
+		sprite3d.texture = static_sprite.texture
+		sprite3d.modulate = static_sprite.modulate
+		var static_outline := mirror.get_node_or_null("Outline")
+		if static_outline != null:
+			for copy in static_outline.get_children():
+				(copy as Sprite3D).texture = _white_texture(static_sprite.texture)
 
 	if visual is AnimatedSprite2D:
 		var animated := visual as AnimatedSprite2D
@@ -489,7 +533,7 @@ func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
 			var outline := mirror.get_node_or_null("Outline")
 			if outline != null:
 				for copy in outline.get_children():
-					(copy as Sprite3D).texture = texture
+					(copy as Sprite3D).texture = _white_texture(texture)
 
 
 func _polygon_mesh(polygon: PackedVector2Array) -> Mesh:

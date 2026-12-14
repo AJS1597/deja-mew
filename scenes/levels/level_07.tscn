@@ -1,17 +1,15 @@
 [gd_scene format=4 uid="uid://cu46ad0w2j5ki"]
 
 [ext_resource type="Script" uid="uid://byk18781raq1b" path="res://scripts/level.gd" id="1_6u67p"]
-[ext_resource type="Script" path="res://scripts/player.gd" id="5_0p0qm"]
 [ext_resource type="PackedScene" path="res://scenes/objects/exit.tscn" id="3_rd35g"]
-[ext_resource type="Script" path="res://scripts/pseudo_3d.gd" id="3_ubdts"]
-[ext_resource type="TileSet" path="res://resources/grass_tileset.tres" id="4_0p0qm"]
+[ext_resource type="TileSet" uid="uid://e3dmqu56j1b5" path="res://resources/grass_tileset.tres" id="4_0p0qm"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="4_ubdts"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_ke6ln"]
 [ext_resource type="PackedScene" path="res://scenes/objects/pressure_button.tscn" id="7_ubdts"]
 [ext_resource type="PackedScene" path="res://scenes/objects/door.tscn" id="8_0p0qm"]
+[ext_resource type="Script" uid="uid://bl3sr2pdv511l" path="res://scripts/moving_platform.gd" id="10_ubdts"]
+[ext_resource type="TileSet" uid="uid://cx8bsfgni6es5" path="res://resources/spike_tileset.tres" id="20_spike"]
 [ext_resource type="PackedScene" path="res://scenes/world3d/pseudo_3d.tscn" id="90_pseudo"]
-[ext_resource type="PackedScene" path="res://scenes/objects/moving_platform.tscn" id="17_mp"]
-[ext_resource type="TileSet" path="res://resources/spike_tileset.tres" id="20_spike"]
 
 [node name="Level07" type="Node2D" unique_id=988591841]
 script = ExtResource("1_6u67p")
@@ -25,8 +23,7 @@ offset_bottom = 288.0
 mouse_filter = 2
 color = Color(0.082, 0.09, 0.11, 1)
 
-[node name="Pseudo3D" type="Node2D" parent="." unique_id=1500749136 instance=ExtResource("90_pseudo")]
-script = ExtResource("3_ubdts")
+[node name="Pseudo3D" parent="." unique_id=1500749136 instance=ExtResource("90_pseudo")]
 
 [node name="Solid" type="TileMapLayer" parent="." unique_id=183669401]
 tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAACAAEAAAAAAAIAAAACAAEAAAAAAAMAAAACAAEAAAAAAAQAAAACAAEAAAAAAAUAAAACAAEAAAAAAAYAAAACAAEAAAAAAAcAAAACAAEAAAAAAAgAAAACAAEAAAAAAAkAAAACAAEAAAAAAAoAAAACAAEAAAAAAAsAAAACAAEAAAAAAAwAAAACAAEAAAAAAA0AAAACAAEAAAAAAA4AAAACAAEAAAAAAA8AAAACAAEAAAAAABAAAAACAAEAAAAAABEAAAAAAAIAAAABAAAAAAABAAAAAAABABEAAAABAAAAAAACAAAAAAABAAAAAAACABEAAAABAAAAAAADAAAAAAABAAAAAAADABEAAAABAAAAAAAEAAAAAAABAAAAAAAEABEAAAABAAAAAAAFAAAAAAABAAAAAAAFAAEAAAACAAEAAAAFAAIAAAACAAEAAAAFAAMAAAAAAAEAAAAFAAQAAAACAAEAAAAFAAUAAAACAAEAAAAFAAYAAAACAAEAAAAFAAcAAAAAAAEAAAAFAAgAAAACAAEAAAAFAAkAAAACAAEAAAAFAAoAAAACAAEAAAAFAAsAAAAAAAEAAAAFAAwAAAACAAEAAAAFAA0AAAACAAEAAAAFAA4AAAACAAEAAAAFABEAAAABAAAAAAAGAAAAAAABAAAAAAAGAAMAAAABAAAAAAAGAAcAAAABAAAAAAAGAAsAAAABAAAAAAAGABEAAAABAAAAAAAHAAAAAAABAAAAAAAHAAMAAAABAAAAAAAHAAcAAAABAAAAAAAHAAsAAAABAAAAAAAHABEAAAABAAAAAAAIAAAAAAABAAAAAAAIAAMAAAABAAAAAAAIAAcAAAABAAAAAAAIAAsAAAABAAAAAAAIABEAAAABAAAAAAAJAAAAAAABAAAAAAAJAAMAAAABAAAAAAAJAAcAAAABAAAAAAAJAAsAAAABAAAAAAAJABEAAAABAAAAAAAKAAAAAAABAAAAAAAKAAMAAAABAAAAAAAKAAcAAAABAAAAAAAKAAsAAAABAAAAAAAKABEAAAABAAAAAAALAAAAAAABAAAAAAALAAMAAAABAAAAAAALAAcAAAABAAAAAAALAAsAAAABAAAAAAALABEAAAABAAAAAAAMAAAAAAABAAAAAAAMAAMAAAABAAAAAAAMAAcAAAABAAAAAAAMAAsAAAABAAAAAAAMABEAAAABAAAAAAANAAAAAAABAAAAAAANAAMAAAABAAAAAAANAAcAAAABAAAAAAANAAsAAAABAAAAAAANABEAAAABAAAAAAAOAAAAAAABAAAAAAAOAAMAAAABAAAAAAAOAAcAAAABAAAAAAAOAAsAAAABAAAAAAAOABEAAAABAAAAAAAPAAAAAAABAAAAAAAPAAMAAAABAAAAAAAPAAcAAAABAAAAAAAPAAsAAAABAAAAAAAPABEAAAABAAAAAAAQAAAAAAABAAAAAAAQAAMAAAABAAAAAAAQAAcAAAABAAAAAAAQAAsAAAABAAAAAAAQABEAAAABAAAAAAARAAAAAAABAAAAAAARAAMAAAABAAAAAAARAAcAAAABAAAAAAARAAsAAAABAAAAAAARABEAAAABAAAAAAASAAAAAAABAAAAAAASAAMAAAABAAAAAAASAAcAAAABAAAAAAASAAsAAAABAAAAAAASABEAAAABAAAAAAATAAAAAAABAAAAAAATAAMAAAABAAAAAAATAAcAAAABAAAAAAATAAsAAAABAAAAAAATABEAAAABAAAAAAAUAAAAAAABAAAAAAAUAAMAAAABAAAAAAAUAAcAAAABAAAAAAAUAAsAAAABAAAAAAAUABEAAAABAAAAAAAVAAAAAAABAAAAAAAVAAMAAAABAAAAAAAVAAcAAAABAAAAAAAVAAsAAAABAAAAAAAVABEAAAABAAAAAAAWAAAAAAABAAAAAAAWAAMAAAABAAAAAAAWAAcAAAABAAAAAAAWAAsAAAABAAAAAAAWABEAAAABAAAAAAAXAAAAAAABAAAAAAAXABEAAAABAAAAAAAYAAAAAAABAAAAAAAYABEAAAABAAAAAAAZAAAAAAABAAAAAAAZAAMAAAABAAAAAAAZAAYAAAAAAAAAAAAZAAcAAAACAAEAAAAZAAgAAAAAAAIAAAAZAAsAAAAAAAAAAAAZAAwAAAACAAEAAAAZAA0AAAAAAAIAAAAZABEAAAABAAAAAAAaAAAAAAABAAAAAAAaAAMAAAABAAAAAAAaAAYAAAABAAAAAAAaAAgAAAABAAAAAAAaAAsAAAABAAAAAAAaAA0AAAABAAAAAAAaABEAAAABAAAAAAAbAAAAAAABAAAAAAAbAAMAAAACAAAAAAAbAAQAAAACAAEAAAAbAAUAAAACAAEAAAAbAAYAAAACAAIAAAAbAAgAAAACAAAAAAAbAAkAAAACAAEAAAAbAAoAAAACAAEAAAAbAAsAAAACAAIAAAAbAA0AAAACAAAAAAAbAA4AAAACAAEAAAAbAA8AAAACAAEAAAAbABAAAAACAAEAAAAbABEAAAABAAIAAAAcAAAAAAABAAAAAAAcABEAAAABAAAAAAAdAAAAAAABAAAAAAAdABEAAAABAAAAAAAeAAAAAAABAAAAAAAeABEAAAABAAAAAAAfAAAAAAACAAAAAAAfAAEAAAACAAEAAAAfAAIAAAACAAEAAAAfAAMAAAACAAEAAAAfAAQAAAACAAEAAAAfAAUAAAACAAEAAAAfAAYAAAACAAEAAAAfAAcAAAACAAEAAAAfAAgAAAACAAEAAAAfAAkAAAACAAEAAAAfAAoAAAACAAEAAAAfAAsAAAACAAEAAAAfAAwAAAACAAEAAAAfAA0AAAACAAEAAAAfAA4AAAACAAEAAAAfAA8AAAACAAEAAAAfABAAAAACAAEAAAAfABEAAAACAAIAAAA=")
@@ -40,8 +37,6 @@ position = Vector2(480, 256)
 
 [node name="Player" parent="." unique_id=609093437 instance=ExtResource("4_ubdts")]
 position = Vector2(40, 262)
-collision_mask = 5
-script = ExtResource("5_0p0qm")
 
 [node name="HUD" parent="." unique_id=1739570257 instance=ExtResource("6_ke6ln")]
 
@@ -70,31 +65,61 @@ position = Vector2(440, 32)
 [node name="PressureButton6" parent="." unique_id=617886421 instance=ExtResource("7_ubdts")]
 position = Vector2(412, 48)
 
-[node name="Hazards" type="TileMapLayer" parent="."]
+[node name="Hazards" type="TileMapLayer" parent="." unique_id=1110695144]
 z_index = 2
+tile_map_data = PackedByteArray()
 tile_set = ExtResource("20_spike")
-tile_map_data = PackedByteArray(0, 0, 6, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
-[node name="SpikePlatformA" type="AnimatableBody2D" parent="." node_paths=PackedStringArray("buttons") instance=ExtResource("17_mp")]
-position = Vector2(96, 152)
+[node name="SpikePlatformA" type="AnimatableBody2D" parent="." unique_id=559096670 node_paths=PackedStringArray("buttons")]
+position = Vector2(94, 175)
+script = ExtResource("10_ubdts")
 waypoints = PackedVector2Array(0, 0, 0, 48)
-travel_time = 3.0
 buttons = [NodePath("../PressureButton6")]
-[node name="Tiles" parent="SpikePlatformA" index="0"]
-tile_map_data = PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0)
 
-[node name="SpikePlatformB" type="AnimatableBody2D" parent="." node_paths=PackedStringArray("buttons") instance=ExtResource("17_mp")]
-position = Vector2(224, 152)
-waypoints = PackedVector2Array(0, 0, 0, 48)
-travel_time = 3.0
-buttons = [NodePath("../PressureButton6")]
-[node name="Tiles" parent="SpikePlatformB" index="0"]
-tile_map_data = PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0)
+[node name="Tiles" type="TileMapLayer" parent="SpikePlatformA" unique_id=757957062]
+z_index = 1
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAABAAAAAAAPAAAAAAABAAAAAAAOAAAAAAABAAAAAAANAAAAAAABAAAAAAAMAAAAAAABAAAAAAALAAAAAAABAAAAAAAKAAAAAAABAAAAAAAJAAAAAAABAAAAAAAIAAAAAAABAAAAAAAHAAAAAAABAAAAAAAGAAAAAAABAAAAAAAFAAAAAAABAAAAAAAEAAAAAAABAAAAAAADAAAAAAABAAAAAAACAAAAAAABAAAAAAAQAAAAAAABAAAAAAARAAAAAAABAAAAAAASAAAAAAACAAAAAAA=")
+tile_set = ExtResource("4_0p0qm")
+collision_enabled = false
 
-[node name="SpikePlatformC" type="AnimatableBody2D" parent="." node_paths=PackedStringArray("buttons") instance=ExtResource("17_mp")]
-position = Vector2(352, 152)
+[node name="Spikes" type="TileMapLayer" parent="SpikePlatformA"]
+z_index = 2
+tile_map_data = PackedByteArray(0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 5, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 6, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 7, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 8, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 9, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 10, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 11, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 12, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 13, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 14, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 15, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 16, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 17, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 18, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32)
+tile_set = ExtResource("20_spike")
+collision_enabled = false
+
+[node name="SpikePlatformB" type="AnimatableBody2D" parent="." unique_id=1147552312 node_paths=PackedStringArray("buttons")]
+position = Vector2(94, 112)
+script = ExtResource("10_ubdts")
 waypoints = PackedVector2Array(0, 0, 0, 48)
-travel_time = 3.0
 buttons = [NodePath("../PressureButton6")]
-[node name="Tiles" parent="SpikePlatformC" index="0"]
-tile_map_data = PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0)
+
+[node name="Tiles" type="TileMapLayer" parent="SpikePlatformB" unique_id=1648090830]
+z_index = 1
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAABAAAAAAACAAAAAAABAAAAAAADAAAAAAABAAAAAAAEAAAAAAABAAAAAAAFAAAAAAABAAAAAAAGAAAAAAABAAAAAAAHAAAAAAABAAAAAAAIAAAAAAABAAAAAAAJAAAAAAABAAAAAAAKAAAAAAABAAAAAAALAAAAAAABAAAAAAAMAAAAAAABAAAAAAANAAAAAAABAAAAAAAOAAAAAAABAAAAAAAPAAAAAAABAAAAAAAQAAAAAAABAAAAAAARAAAAAAABAAAAAAASAAAAAAACAAAAAAA=")
+tile_set = ExtResource("4_0p0qm")
+collision_enabled = false
+
+[node name="Spikes" type="TileMapLayer" parent="SpikePlatformB"]
+z_index = 2
+tile_map_data = PackedByteArray(0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 5, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 6, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 7, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 8, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 9, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 10, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 11, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 12, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 13, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 14, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 15, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 16, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 17, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32, 18, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 32)
+tile_set = ExtResource("20_spike")
+collision_enabled = false
+
+[node name="SpikePlatformC" type="AnimatableBody2D" parent="." unique_id=1185395298 node_paths=PackedStringArray("buttons")]
+position = Vector2(352, 143)
+script = ExtResource("10_ubdts")
+waypoints = PackedVector2Array(0, 0, 0, 48)
+buttons = [NodePath("../PressureButton6")]
+
+[node name="Tiles" type="TileMapLayer" parent="SpikePlatformC" unique_id=35349431]
+z_index = 1
+tile_map_data = PackedByteArray("AADw//r/AAAAAAAAAADx//r/AAABAAAAAADy//r/AAABAAAAAADz//r/AAABAAAAAAD0//r/AAABAAAAAAD1//r/AAABAAAAAAD2//r/AAABAAAAAAD3//r/AAABAAAAAAD4//r/AAABAAAAAAD5//r/AAABAAAAAAD6//r/AAABAAAAAAD7//r/AAABAAAAAAD8//r/AAABAAAAAAD9//r/AAABAAAAAAD+//r/AAABAAAAAAD///r/AAABAAAAAAAAAPr/AAABAAAAAAABAPr/AAABAAAAAAACAPr/AAACAAAAAAA=")
+tile_set = ExtResource("4_0p0qm")
+collision_enabled = false
+
+[node name="Spikes" type="TileMapLayer" parent="SpikePlatformC"]
+z_index = 2
+tile_map_data = PackedByteArray(0, 0, 240, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 241, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 242, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 243, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 244, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 245, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 246, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 247, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 248, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 249, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 250, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 251, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 252, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 253, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 254, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 255, 255, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 1, 0, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32, 2, 0, 251, 255, 0, 0, 0, 0, 0, 0, 0, 32)
+tile_set = ExtResource("20_spike")
+collision_enabled = false
