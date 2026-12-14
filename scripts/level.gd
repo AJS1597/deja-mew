@@ -203,6 +203,7 @@ func _spawn_spike_hazards() -> void:
 		return
 	# The tiles are the visual; the kill areas are generated from them.
 	layer.collision_enabled = false
+	layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var tile_size := Vector2(16, 16)
 	if layer.tile_set != null:
 		tile_size = Vector2(layer.tile_set.tile_size)

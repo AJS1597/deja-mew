@@ -361,7 +361,15 @@ func _build_tile_mirror(layer: TileMapLayer) -> Node3D:
 ## One upright textured quad per tile, for flat tiles like spikes.
 func _build_flat_tiles(holder: Node3D, layer: TileMapLayer, tile_size: Vector2) -> void:
 	var source := layer.tile_set.get_source(0) as TileSetAtlasSource
-	var texture: Texture2D = source.texture if source != null else null
+	# A tileset may point at a hi-res texture for these quads (the 16px grid tile
+	# is too low-res for smooth art and aliases badly when scaled up).
+	var texture: Texture2D = null
+	if layer.tile_set.has_meta("_flat_texture"):
+		var hd = layer.tile_set.get_meta("_flat_texture")
+		if hd is Texture2D:
+			texture = hd
+	if texture == null and source != null:
+		texture = source.texture
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -370,9 +378,18 @@ func _build_flat_tiles(holder: Node3D, layer: TileMapLayer, tile_size: Vector2) 
 		var x1 := x0 + tile_size.x
 		var y0 := -cell.y * tile_size.y
 		var y1 := y0 - tile_size.y
+		# Honour the tile's flip/rotate flags (packed into the alternative id) so
+		# spikes keep the orientation they were placed with.
+		var alt := layer.get_cell_alternative_tile(cell)
+		var flip_h := (alt & 4096) != 0
+		var flip_v := (alt & 8192) != 0
+		var transpose := (alt & 16384) != 0
 		_add_quad(st, Vector3(x0, y1, 0.0), Vector3(x0, y0, 0.0),
 			Vector3(x1, y0, 0.0), Vector3(x1, y1, 0.0), Vector3(0, 0, 1),
-			Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1))
+			_tile_uv(Vector2(0, 1), flip_h, flip_v, transpose),
+			_tile_uv(Vector2(0, 0), flip_h, flip_v, transpose),
+			_tile_uv(Vector2(1, 0), flip_h, flip_v, transpose),
+			_tile_uv(Vector2(1, 1), flip_h, flip_v, transpose))
 
 	var instance := MeshInstance3D.new()
 	instance.name = "FlatTiles"
@@ -386,6 +403,21 @@ func _build_flat_tiles(holder: Node3D, layer: TileMapLayer, tile_size: Vector2) 
 	instance.material_override = material
 	holder.add_child(instance)
 
+
+## Applies a tile cell's flip/transpose flags to a UV corner (transpose swaps the
+## axes, then the flips mirror), matching how the TileMapLayer draws the tile.
+func _tile_uv(uv: Vector2, flip_h: bool, flip_v: bool, transpose: bool) -> Vector2:
+	var u := uv.x
+	var v := uv.y
+	if transpose:
+		var tmp := u
+		u = v
+		v = tmp
+	if flip_h:
+		u = 1.0 - u
+	if flip_v:
+		v = 1.0 - v
+	return Vector2(u, v)
 
 
 ## A slightly larger, dark copy of a sprite sitting just behind it. It uses the

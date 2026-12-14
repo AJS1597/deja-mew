@@ -1,6 +1,7 @@
 [gd_resource type="TileSet" format=3 uid="uid://cx8bsfgni6es5"]
 
 [ext_resource type="Texture2D" uid="uid://cc50nxv4mx0ee" path="res://assets/tiles/spike/spike.png" id="1_spike"]
+[ext_resource type="Texture2D" uid="uid://doe7eep88jmlh" path="res://assets/tiles/spike/spike_hd.png" id="2_hd"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_spike"]
 texture = ExtResource("1_spike")
@@ -11,3 +12,4 @@ texture = ExtResource("1_spike")
 physics_layer_0/collision_layer = 2
 sources/0 = SubResource("TileSetAtlasSource_spike")
 metadata/_flat = true
+metadata/_flat_texture = ExtResource("2_hd")
