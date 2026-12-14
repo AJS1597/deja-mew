@@ -1,6 +1,6 @@
 # Deja Mew
 
-### ▶️ [**Play in your browser**](https://ajs1597.github.io/deja-mew/)
+### [**Play in your browser**](https://ajs1597.github.io/deja-mew/)
 
 A tiny, single-screen platformer with a Celeste-style cat, built in **Godot 4.7**
 and rendered as a **pseudo-3D diorama**.
@@ -12,7 +12,7 @@ ghosts, level 9 gives you 8: nine lives for a cat.
 
 ---
 
-## ✨ Features
+## Features
 
 - **Nine hand-built levels**, each one 512×288 logical room (a 32×18 grid of 16 px tiles).
 - **Pseudo-3D diorama** — the 2D level is extruded into real 3D geometry behind the
@@ -36,7 +36,7 @@ ghosts, level 9 gives you 8: nine lives for a cat.
 
 ---
 
-## 🎮 Controls
+## Controls
 
 | Action | Key |
 | --- | --- |
@@ -58,7 +58,7 @@ All bindings are rebindable in **Options → Rebind Controls**.
 
 ---
 
-## 🚀 Running
+## Running
 
 Open `project.godot` in **Godot 4.7** and press **F5** to play the whole run, or
 **F6** with a level scene open to test that level alone.
@@ -76,7 +76,7 @@ to GitHub Pages automatically via `.github/workflows/deploy.yml`.
 
 ---
 
-## 👻 The ghost mechanic
+## The ghost mechanic
 
 - Every attempt is recorded at 60 Hz: position, the cat's sprite pose, and the
   animation frame that was playing.
@@ -108,7 +108,7 @@ to GitHub Pages automatically via `.github/workflows/deploy.yml`.
 
 ---
 
-## 🧩 Level objects
+## Level objects
 
 All of these live in `scenes/objects/` and are placed by dragging them into a
 level. Most are also instanced directly into the levels as examples.
@@ -147,7 +147,7 @@ Pseudo3D draws each as a flat, camera-facing sprite using a hi-res texture.
 
 ---
 
-## 🗺️ Levels
+## Levels
 
 | # | Name | Notes |
 | --- | --- | --- |
@@ -167,7 +167,7 @@ room to duplicate. Each level root exposes `level_number`, `level_count`,
 
 ---
 
-## 🏔️ The pseudo-3D diorama
+## The pseudo-3D diorama
 
 Every level instances `scenes/world3d/pseudo_3d.tscn`, which renders a 3D scene
 into a `SubViewport` shown **behind** the 2D canvas. Gameplay stays 2D and
@@ -201,7 +201,7 @@ at 4× the room size and scales back down to stay crisp.
 
 ---
 
-## 🎵 Audio
+## Audio
 
 A single looping track, `assets/music/deja_mew.ogg`, plays across the whole game
 (menus and levels) via a global `Music` player on the **Master** bus, so the
@@ -210,7 +210,7 @@ Godot cannot decode Opus-in-Ogg.
 
 ---
 
-## 🖥️ Menus, saving & secrets
+## Menus, saving & secrets
 
 The game opens on a **main menu**. Screens are plain Godot `Control`s in
 `scenes/ui/`:
@@ -232,7 +232,7 @@ pause menu never affects ghost timing.
 
 ---
 
-## 📁 Project layout
+## Project layout
 
 ```
 assets/
@@ -278,7 +278,7 @@ tools/
 
 ---
 
-## 🛠️ Assets & tools
+## Assets & tools
 
 **Tiles.** `resources/grass_tileset.tres` uses the artist's 3×3 grass atlas
 (`assets/tiles/grass/tile_atlas.jpg`) with terrain peering, so painting a shape
@@ -307,7 +307,7 @@ ffmpeg -i input -vn -c:a libvorbis -q:a 5 -ar 44100 assets/music/deja_mew.ogg
 
 ---
 
-## 🔗 Repository
+## Repository
 
 - **Play:** https://ajs1597.github.io/deja-mew/
 - **Source:** https://github.com/AJS1597/deja-mew
