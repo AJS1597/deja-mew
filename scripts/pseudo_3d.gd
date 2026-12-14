@@ -414,15 +414,21 @@ func _build_flat_tiles(holder: Node3D, layer: TileMapLayer, tile_size: Vector2) 
 	holder.add_child(instance)
 
 
-## Applies a tile cell's flip/transpose flags to a UV corner (transpose swaps the
-## axes, then the flips mirror), matching how the TileMapLayer draws the tile.
+## Applies a tile cell's flip/transpose flags to a UV corner, matching how the
+## TileMapLayer draws the tile. When transposed, the flips act on the swapped
+## axes (flip_h on v, flip_v on u) so horizontal spikes point the same way as in
+## the 2D tilemap.
 func _tile_uv(uv: Vector2, flip_h: bool, flip_v: bool, transpose: bool) -> Vector2:
 	var u := uv.x
 	var v := uv.y
 	if transpose:
-		var tmp := u
-		u = v
-		v = tmp
+		var nu := 1.0 - v
+		var nv := u
+		if flip_h:
+			nv = 1.0 - nv
+		if flip_v:
+			nu = 1.0 - nu
+		return Vector2(nu, nv)
 	if flip_h:
 		u = 1.0 - u
 	if flip_v:
