@@ -1,71 +1,67 @@
 # Deja Mew
-https://ajs1597.github.io/deja-mew/
-A very small, single-screen 2D platformer built in **Godot 4.7**.
 
-Levels and objects are **graybox**: flat, single-colour rectangles painted and
-edited entirely with Godot's built-in GUI tools. The cat has hand-drawn idle and
-walk cycles; jump, dash and wall states still reuse the idle frames, and ghosts
-replay the very same frames in translucent blue.
+### ▶️ [**Play in your browser**](https://ajs1597.github.io/deja-mew/)
 
-The 2D game is presented as a slice of a **pseudo-3D world**: at runtime each
-level's tilemap is extruded into boxes over a receding textured floor, lit and
-dusted, and rendered behind the crisp 2D gameplay.
+A tiny, single-screen platformer with a Celeste-style cat, built in **Godot 4.7**
+and rendered as a **pseudo-3D diorama**.
 
-The core idea: every death leaves a **recorded ghost of your past attempt**.
-Ghosts replay alongside you, press buttons, hold doors, and eventually become
-solid platforms. Level 1 gives you 0 ghosts; level 9 gives you 8 — nine lives
-for a cat.
+The core idea: **every death leaves a ghost of your past attempt.** Ghosts replay
+alongside you — pressing buttons, holding doors, becoming platforms — so you can
+solve each room by cooperating with your past selves. Level 1 gives you 0
+ghosts, level 9 gives you 8: nine lives for a cat.
 
-## Features
+---
 
-- 16x16 tile grid with a real `TileMapLayer` + `TileSet` (paintable in the editor).
-- Fixed camera: a 512x288 logical room (16:9), each level one 32x18 tile room.
-  The window opens at 1920x1080 and the `canvas_items` stretch scales the canvas
-  to fill it (a 16:9 window means no black bars).
-- Celeste-inspired player controller:
-  - Arrow-key movement
-  - Jump with coyote time, jump buffering, and variable height
-  - 8-directional dash (X), refills on the floor
-  - Wall slide and wall jump
-  - Grab (Z) and a two-tile wall scamper (Z + Up)
-- Cat visual: a 9-frame idle cycle while standing still and a 10-frame walk
-  cycle while running on the ground. Jump, dash and wall states reuse the idle
-  frames until each gets its own animation. The sprite is horizontal on all fours
-  by default, rotated toward the dash direction (including diagonals), and upright
-  for scampering/up-dashes.
-- Ghost replay system with per-level budgets (level number - 1). Ghosts replay
-  the recorded animation frames too, tinted the same ghostly blue.
-- Celeste-style **wavedash**: down-diagonal dash into the floor, then jump.
-- Pressure buttons, sliding doors (momentary or permanent), moving platforms, and hazards.
-- Nine independent level scenes; **level 2 showcases ghosts + doors**, and
-  **level 3 showcases the keyframed ferry platform**.
-- A **pseudo-3D backdrop**: every level is given depth at runtime — the tilemap
-  is extruded into 3D boxes and a textured floor extends far past the room —
-  lit with a key light, fill light, fog, glow and drifting dust. Rendered behind
-  the 2D game, so gameplay is unchanged. Web-friendly and toggleable.
-- HUD with level name, ghost counter, and per-level hint.
-- Main menu, level select, in-level pause, options and control rebinding, backed
-  by a persistent save (`user://save.cfg`).
+## ✨ Features
 
-## Controls
+- **Nine hand-built levels**, each one 512×288 logical room (a 32×18 grid of 16 px tiles).
+- **Pseudo-3D diorama** — the 2D level is extruded into real 3D geometry behind the
+  crisp 2D gameplay (see below).
+- **Celeste-style cat controller** — run, jump, 8-way dash, wall slide, wall jump,
+  grab, two-tile scamper, and a wavedash.
+- **Hand-drawn cat** — idle, walk, and a single-frame jump/leap pose.
+- **Ghost replay system** with per-level budgets; ghosts are green-tinted and
+  replay your exact pose and animation.
+- **Real tiles** — a `TileMapLayer` + `TileSet` built from the artist's grass atlas,
+  editable in the Godot GUI.
+- **Spike tiles** that kill on contact.
+- **Pressure buttons, sliding doors, and buildable moving platforms** (with spike
+  undersides), all with hand-drawn stone art.
+- **Per-level skies** with a **day → sunset → midnight** lighting ramp tinting the
+  grass to match.
+- **Paper Mario–style outlines** on every object.
+- **Looping music**, menus, level select, options, and control rebinding, backed by
+  a persistent save.
+- **Runs in the browser** (Compatibility / WebGL2 renderer).
+
+---
+
+## 🎮 Controls
 
 | Action | Key |
 | --- | --- |
-| Move | Arrow keys |
-| Jump | C |
-| Dash | X |
-| Grab | Z (hold) |
-| Scamper up a wall | Z + Up |
-| Wall jump | C while airborne against a wall |
-| Wavedash | Down-diagonal dash into the ground, then C during the dash |
-| Give up / leave a ghost | G |
-| Reset level and all ghosts | R |
-| Pause / menu | Esc |
+| Move | **Arrow keys** |
+| Jump | **C** |
+| Dash (8-way) | **X** |
+| Grab / wall-cling | **Z** (hold) |
+| Scamper up a wall | **Z + Up** |
+| Wall jump | **C** while airborne against a wall |
+| Wavedash | Down-diagonal dash into the ground, then **C** during the dash |
+| Give up / leave a ghost | **G** |
+| Reset level & ghosts | **R** |
+| Pause / menu | **Esc** |
 
-## Running
+All bindings are rebindable in **Options → Rebind Controls**.
 
-Open `project.godot` in Godot **4.7** and press **F5** to play the whole run, or
-press **F6** while a level scene is open to test that level by itself.
+> **Secret:** on any menu, enter the Konami directions
+> **↑ ↑ ↓ ↓ ← → ← →** to unlock every level in Level Select.
+
+---
+
+## 🚀 Running
+
+Open `project.godot` in **Godot 4.7** and press **F5** to play the whole run, or
+**F6** with a level scene open to test that level alone.
 
 From a terminal:
 
@@ -74,395 +70,244 @@ godot --path .
 ```
 
 The project targets the **Compatibility** renderer so it can ship to the web.
-To build the browser version, install the web export templates in Godot and
-export the included **Web** preset (output goes to `build/web/`).
+To build the browser version, install the web export templates and export the
+included **Web** preset (output goes to `build/web/`). Pushing to `main` deploys
+to GitHub Pages automatically via `.github/workflows/deploy.yml`.
 
-## Wavedash
+---
 
-A Celeste-style wavedash:
-
-1. Dash **down-diagonally** into the floor (e.g. Down + Right + X).
-2. Press **C** while the dash is still active and you are on the ground.
-
-The dash is canceled into a jump with a horizontal boost (`wavedash_speed`,
-default 320) and a short speed-carry window (`wavedash_carry_time`, default
-0.22 s). Jump input is buffered through the dash freeze, so pressing C early
-still works. Holding the dash direction preserves the boost; braking against it
-reduces it.
-
-Tune it on the Player under **Wavedash** in the Inspector.
-
-## The ghost mechanic
+## 👻 The ghost mechanic
 
 - Every attempt is recorded at 60 Hz: position, the cat's sprite pose, and the
   animation frame that was playing.
-- Ghosts replay those frames on the same clock, so a ghost walks — visibly, in
-  the usual translucent blue — through exactly the part of the attempt where
-  you were running, then freezes on its final pose.
+- Ghosts replay those frames on the same clock, so a ghost visibly walks through
+  exactly the part of the attempt where you were running, then freezes on its
+  final pose.
 - Pressing **G** (or dying) finalizes the recording at your exact current spot.
-- If the level has ghost budget left, that recording becomes a ghost.
-- You respawn at `Spawn`, and **all ghosts restart their replays from frame 0**
-  in sync with your new attempt.
-- When a ghost's replay ends, it **stays at its final spot** as a solid statue.
-- Fall deaths are clipped to the last on-screen frame, so the ghost ends at the
-  room edge instead of below the floor.
-- Ghost budgets are automatic: level 1 → 0, level 2 → 1, … level 9 → 8.
-- Once the budget is full, further deaths/give-ups respawn you without adding a
-  ghost; the existing ghosts still replay.
-- **Death/G resets the world**: buttons release, doors close, permanent latches
-  clear. Ghosts and their recordings remain. Their replays re-trigger the world.
-- **R** reloads the level and clears every ghost and attempt.
+- If the level has ghost budget left, that recording becomes a ghost; you respawn
+  at `Spawn` and **all ghosts restart their replays from frame 0** in sync with
+  your new attempt.
+- When a ghost's replay ends it **stays where it stopped** as a solid statue.
+- **Death / G resets the world**: buttons release, doors close, permanent latches
+  clear. Ghosts and their recordings remain, and their replays re-trigger the world.
+- **R** reloads the level and clears every ghost.
+- Ghost budgets are automatic: **level *N* → *N*−1 ghosts**.
 
-### Ghost collision layers
+### Collision layers
 
 | Layer | Name | Used by |
 | --- | --- | --- |
 | 1 | World | Tiles, player, doors, hazards |
-| 2 | Ghost Sensor | Ghosts, always active; buttons detect this |
-| 3 | Ghost Solid | Ghosts after `solid_delay` (default 2 s) |
+| 2 | Ghost Sensor | Ghosts (always active); buttons detect this |
+| 3 | Ghost Solid | Ghosts after the solid delay |
 
-- A ghost presses buttons from the moment it touches them.
-- After the solid delay, it can be stood on, wall-jumped off, and can push you.
-- Ghosts do not collide with doors, hazards, exits, or each other.
-- `solid_delay` is exported on each level root (`ghost_solid_delay`) and on the
-  Ghost scene.
+- A ghost presses buttons the moment it touches them.
+- After `ghost_solid_delay` (default 2 s) it becomes standable, wall-jumpable, and
+  can push you.
+- Ghosts ignore doors, hazards, exits, and each other.
 
-## Buttons and doors
+---
 
-### PressureButton
+## 🧩 Level objects
 
-- `scenes/objects/pressure_button.tscn`.
-- An `Area2D` pad that detects the player and ghosts.
-- Emits `pressed_changed(bool)`, plus `pressed` and `released`.
-- Place it with its origin on the floor line so the pad sits on the surface.
-- It can be connected to custom scripts through the Signals panel.
+All of these live in `scenes/objects/` and are placed by dragging them into a
+level. Most are also instanced directly into the levels as examples.
+
+### Pressure button
+An `Area2D` pad (stone art) that detects the player **and ghosts** and emits
+`pressed_changed(bool)`. The pad depresses when pressed.
 
 ### Door
+A sliding `AnimatableBody2D` (16×32, stone art) that opens upward.
+Inspector options: **Buttons**, **Open Mode** (`While Pressed` / `Permanently`),
+**Require All Buttons**, **Slide Distance / Slide Time**.
 
-- `scenes/objects/door.tscn`.
-- A sliding `AnimatableBody2D` (16x32 by default) that opens upward.
-- Inspector options:
-  - **Buttons** — drag one or more pressure button nodes into this array.
-  - **Open Mode** — `While Pressed` or `Permanently`.
-  - **Require All Buttons** — for multi-plate doors.
-  - **Slide Distance / Slide Time**.
-- A single button can drive multiple doors by adding it to each door's array.
-- Place the door so its bottom sits on the floor and it fills the doorway.
+### Moving platform — *buildable*
+`scenes/objects/moving_platform.tscn` is an `AnimatableBody2D` you build from
+scratch:
 
-Level 2 is already wired as an example: its `Door` node has the
-`PressureButton` node in its **Buttons** array. Open the scene and select the
-door to see the link.
+- **Paint its shape** in the child `Tiles` `TileMapLayer` (the level's grass atlas).
+  Collision is generated automatically from the painted tiles — no hand-placed
+  shapes.
+- **Set a path** with the `waypoints` array (pixel offsets) and `travel_time`.
+  No per-instance `AnimationLibrary` needed.
+- **Trigger** with `buttons` (held = powered) or `auto_start`.
+- **Optional `Spikes` layer** — a child `TileMapLayer` of spike tiles (typically
+  on the platform's underside). Its tiles render flat in 3D and the platform
+  spawns a kill area per tile, so the spikes travel with it while the top stays
+  walkable.
 
-## Moving platforms
+In 3D the platform's painted tiles are extruded into a grass box that follows it.
 
-- `scenes/objects/moving_platform.tscn`.
-- The root is an `AnimationPlayer`; `PlatformBody` is an `AnimatableBody2D`
-  carrying the visual and collision.
-- The **Move** animation keyframes `PlatformBody:position`; the first keyframe
-  is also the platform's resting position (shown in the editor by a small tool
-  script).
-- Inspector options:
-  - **Buttons** — drag one or more pressure buttons here.
-  - **Require All Buttons**.
-  - **Rewind Delay** (default 2 s) and **Rewind Speed**.
-- Behavior:
-  - While the pad is held, the looping animation plays.
-  - On release, the platform freezes, waits `rewind_delay`, then reverses along
-    the animation back to time 0 and stops.
-  - Pressing the pad during the wait/rewind resumes forward from the current
-    position.
-  - Death/G immediately resets the platform to its first keyframe; R reloads it.
-- The platform is an `AnimatableBody2D`, so it carries the player while riding.
+### Spikes
+A `resources/spike_tileset.tres` tile, painted on a `Hazards` `TileMapLayer`
+(a 16 px tile that can be rotated/flipped like any tile). Spikes kill the living
+player; ghosts ignore them. The level builds a kill area per spike tile, and
+Pseudo3D draws each as a flat, camera-facing sprite using a hi-res texture.
 
-### Editing a platform path
+---
 
-1. Select the platform instance (an `AnimationPlayer`).
-2. Open the **Animation** panel and choose **Move**.
-3. Select `PlatformBody`, move it, and insert position keyframes at the desired
-   times.
-4. Adjust the animation length and loop mode. The first key is the resting spot.
-5. Tune **Rewind Delay / Rewind Speed** on the platform.
+## 🗺️ Levels
 
-### Per-instance animations
+| # | Name | Notes |
+| --- | --- | --- |
+| 1 | Movement Test | Open room to learn running, jumping and dashing. |
+| 2 | Hold the Button | Leave a ghost on the pad to hold the door. |
+| 3 | Ghost Ferry | Leave a ghost on the pad to power the ferry across a pit. |
+| 4 | Room 04 | Buttons, doors and moving platforms; ghosts do more than hold buttons. |
+| 5 | Room 05 | |
+| 6 | Room 06 | |
+| 7 | Room 07 | Moving spike platforms you raise with a ghost-held button. |
+| 8 | Room 08 | |
+| 9 | Room 09 | |
 
-The reusable scene contains a sample **Move** animation. To give a new instance
-its own path:
+The nine levels are **independent scenes**; `level_base.tscn` is a clean bordered
+room to duplicate. Each level root exposes `level_number`, `level_count`,
+`level_name`, `hint`, and `ghost_solid_delay`.
 
-1. Instantiate `moving_platform.tscn`.
-2. Select the instance (the `AnimationPlayer`).
-3. Make its animation library unique:
-   - **Animation** panel → **Manage Animations** (disk icon) → **Make Unique**, or
-   - Inspector → **AnimationMixer → Libraries** → right-click → **Make Unique**.
-4. Edit the **Move** animation.
+---
 
-Level 3's ferry instance already has a unique, local animation library, so you
-can edit its path without affecting the template. You can also duplicate the
-level 3 ferry node as a starting point.
+## 🏔️ The pseudo-3D diorama
 
-## Level 2: “Hold the Button”
+Every level instances `scenes/world3d/pseudo_3d.tscn`, which renders a 3D scene
+into a `SubViewport` shown **behind** the 2D canvas. Gameplay stays 2D and
+unchanged — the 3D is purely depth, lighting, and atmosphere.
 
-- A pressure pad sits on the floor near the start.
-- A full-height pillar divides the room; a door blocks the only passage.
-- Step on the pad and the door opens; step off and it closes.
-- The pad is too far from the door to reach while standing on it.
-- Press **G** on the pad: your ghost records the walk, respawns you, then
-  replays the walk and stops on the pad, holding the door open.
-- Follow it through the doorway to the exit.
-- Level 2 has exactly one ghost. The HUD shows `Ghosts 0 / 1` and a hint.
+- **Terrain** — the level's `Solid` `TileMapLayer` is greedy-merged and extruded
+  into textured grass boxes. Front faces show the crisp high-res tile atlas; the
+  floor, ceiling and inner walls use the pure grass texture.
+- **Camera** — a fixed **perspective** camera; its field of view auto-frames the
+  room, and `camera_zoom_out` pulls back for a little margin without extra
+  distortion.
+- **Back wall + clouds** — the sky plane is built from the level's corners
+  projected along the camera rays, so it lines up with the level exactly and
+  nothing spills outside (black outside). Clouds scroll slowly.
+- **Per-level skies** — levels 2–8 use their own `sky_<n>.jpg` + `Clouds_<n>.png`;
+  level 9 is a starfield with no clouds; level 1 uses the default sky.
+- **Time of day** — a `day → sunset → midnight` ramp keyed to the level number
+  tints the sun, ambient and fill lights **and the grass albedo**, so the tiles
+  take on each sky's mood (green by day, orange at sunset, moonlit blue at night).
+- **Outlines** — every 2D object gets a white stamped silhouette for a Paper
+  Mario look.
+- **Particles** — `CPUParticles3D` only: ambient dust plus dash and death bursts.
 
-## Level 3: “Ghost Ferry”
+Everything is exported on the `Pseudo3D` node, so you can tune or disable it in
+the Inspector (or with the project setting `pseudo_3d/enabled`). The 3D renders
+at 4× the room size and scales back down to stay crisp.
 
-- The floor has an 11-tile pit; the exit is on the right ledge.
-- A pressure pad on the left ledge is linked to the moving platform's
-  **Buttons** array.
-- Press **G** on the pad. Your ghost replays the walk, holds the pad down, and
-  starts the ferry.
-- Board during the platform's left-dock hold, ride across, and step off at the
-  right ledge.
-- The platform has a 6-second loop: 2 s hold left, 1 s move right, 2 s hold
-  right, 1 s move back.
-- Level 3 has **2 ghosts**; one is enough to solve it.
-- Hint: *“Leave a ghost on the pad to power the ferry.”*
+> **Web note:** the whole effect is built for the **Compatibility** renderer (the
+> only one that exports to the web) — CPU particles only, few lights, and no
+> SSAO/SSR/GI/volumetric fog.
 
-Levels 4–9 are still empty bordered rooms, ready to design.
+---
 
-## Editing levels
+## 🎵 Audio
 
-1. Open a level scene, e.g. `scenes/levels/level_02.tscn`.
-2. Select the `Solid` node (a `TileMapLayer`).
-3. Open the **TileMap** panel and paint with left-click / erase with right-click.
-4. Move the `Spawn` marker to change where the player and ghosts start.
-5. Move the `Exit` area to change where the level ends.
-6. Select the level root to edit:
-   - `level_number` — also determines the ghost budget.
-   - `level_count` — default 9.
-   - `level_name` — shown in the HUD.
-   - `hint` — optional on-screen tutorial text.
-   - `ghost_solid_delay` — seconds before ghosts become solid.
-7. Drag `scenes/objects/pressure_button.tscn`, `door.tscn`,
-   `moving_platform.tscn`, and `hazard.tscn` into a level as needed.
-8. Link a door by selecting it and dragging the button node into its **Buttons**
-   array in the Inspector. Link a moving platform the same way.
+A single looping track, `assets/music/deja_mew.ogg`, plays across the whole game
+(menus and levels) via a global `Music` player on the **Master** bus, so the
+Options **Volume** slider controls it. The OGG must be real **Ogg Vorbis** —
+Godot cannot decode Opus-in-Ogg.
 
-The nine levels are **independent copies**. `level_base.tscn` is a clean bordered
-room to duplicate. The player and every ghost start at the `Spawn` marker at
-runtime.
+---
 
-## Hazards and falling
+## 🖥️ Menus, saving & secrets
 
-- `scenes/objects/hazard.tscn` is a flat red hazard Area2D.
-- It kills only the living player; ghosts ignore it.
-- Touching a hazard leaves a ghost at the contact spot and respawns you.
-- Falling below the room (y > 320) also counts as a death. The ghost recording is
-  clipped to the last on-screen frame.
-- Levels 2 and 3 do not use hazards; they are there for later levels.
+The game opens on a **main menu**. Screens are plain Godot `Control`s in
+`scenes/ui/`:
 
-## Adding a level
+- **Main menu** — New Game · Load Game · Level Select · Options · Quit (hidden on web).
+- **Pause menu** (Esc in a level) — Resume · Rebind Controls · Reset Level ·
+  Quit to Level Select · Quit to Main Menu · Quit Game.
+- **Options** — Fullscreen · V-Sync · Volume · Rebind Controls · Reset Keybinds ·
+  Reset Save.
+- **Level Select** — every level listed; already-played levels are enabled.
+  (Enter the **Konami code** to unlock them all.)
 
-1. Duplicate an existing level scene and save it as `level_10.tscn` (or any name).
-2. Set `level_number` and `level_count` on the root in the Inspector.
-3. Open `scenes/main.tscn`, select `Main`, and add the new scene to the `levels`
-   array in the Inspector. Reorder the array to change the order.
-4. The completion overlay appears after the last entry in the array.
+**Saving** is handled by the `GameState` autoload (`scripts/game_state.gd`):
+played levels, the current level, display/audio options and keybindings live in
+`user://save.cfg` (the browser's IndexedDB on the web).
 
-## Tuning
+**Pausing** freezes the player, the recording, and every ghost, so time in the
+pause menu never affects ghost timing.
 
-Select `Player` in `scenes/player/player.tscn` for the movement exports:
+---
 
-- **Run** - speed, acceleration, air control
-- **Jump** - jump speed, gravity, fall speed, coyote/buffer times
-- **Dash** - speed, duration, freeze frames, end speed, dashes per airtime
-- **Wavedash** - horizontal boost speed and boost-carry time
-- **Wall** - wall slide/grab speeds, wall jump, scamper speed and distance
-- **Animation** - `walk_speed_threshold` (below it the idle cycle plays) and
-  `idle_fps` (idle playback speed, default 6)
-
-Ghost, door, and platform tuning:
-
-- Level root: `ghost_solid_delay`.
-- Door: `slide_distance`, `slide_time`, `open_mode`, `require_all_buttons`.
-- Ghost scene: default `solid_delay`.
-- Moving platform: `buttons`, `require_all_buttons`, `rewind_delay`,
-  `rewind_speed`, `animation_name`.
-- Player: `scamper_distance` defaults to 34 px (about two 16 px tiles).
-
-## Project layout
+## 📁 Project layout
 
 ```
-assets/                 Flat-colour PNGs and the prepared cat walk/idle frames
-resources/              graybox_tileset.tres, cat_sprite_frames.tres
+assets/
+  background/        Sky + cloud art (per level) and the default sky
+  fonts/             Drybrush title font
+  music/             deja_mew.ogg (Ogg Vorbis)
+  sprites/           Cat frames, spike, door/button art
+  tiles/             Grass atlas + pure-grass texture, spike tile
+resources/
+  grass_tileset.tres       3x3 grass atlas with terrain peering + collision
+  spike_tileset.tres       spike tile (kills the player)
+  cat_sprite_frames.tres   idle / walk / jump animations
 scenes/
-  main.tscn             Level loader / progression
+  main.tscn                Shell: menus, level routing, pause
   player/player.tscn
   objects/
-    exit.tscn
-    ghost.tscn          Recorded replay body (AnimatedSprite2D, blue tint)
-    pressure_button.tscn
-    door.tscn
-    moving_platform.tscn Keyframed button-powered platform
-    hazard.tscn
-  ui/hud.tscn           Level / ghost / hint labels
-  ui/main_menu.tscn     Title screen
-  ui/pause_menu.tscn    In-level pause
-  ui/level_select.tscn  Played-level picker
-  ui/options_menu.tscn  Display/audio + resets
-  ui/keybinds_menu.tscn Rebinding screen
+    exit.tscn  ghost.tscn  pressure_button.tscn  door.tscn
+    moving_platform.tscn   Buildable button-powered platform
+    hazard.tscn            Generic hazard area
+  ui/                      hud, main_menu, pause_menu, level_select,
+                           options_menu, keybinds_menu
   world3d/
-    pseudo_3d.tscn      Reusable 3D backdrop (SubViewport + camera + light)
-    floor.gdshader      World-tiled, distance-faded ground shader
+    pseudo_3d.tscn         The 3D backdrop (SubViewport + camera + lights)
+    tile_terrain.gdshader  Front-atlas / inner-grass terrain shader
+    floor.gdshader         World-tiled, distance-faded ground shader
   levels/
-    level_base.tscn     Bordered template room
-    level_01..09.tscn   Independent levels; 02 and 03 are showcases
+    level_base.tscn        Bordered template room
+    level_01..09.tscn      The nine levels
 scripts/
-  game_state.gd         Autoload: save, progress, options, keybinds
-  player.gd             Movement, respawn, landed/dashed signals
-  level.gd              Recording, ghosts, death, world reset, HUD
-  ghost.gd              Playback, solid delay, statue
-  pressure_button.gd
-  door.gd
-  moving_platform.gd    Button-driven animation, rewind, reset
-  hazard.gd
-  pseudo_3d.gd          Builds the 3D terrain/floor, lights, particles
-  main.gd               Shell: menus, level routing, pause
-  hud.gd                Level / ghost / hint labels
+  game_state.gd            Autoload: save, progress, options, keybinds
+  main.gd                  Menus, level routing, pause, Konami code
+  level.gd                 Recording, ghosts, death, world reset, HUD, spikes
+  player.gd                Movement, respawn, landed/dashed signals
+  ghost.gd                 Playback, solid delay, statue
+  moving_platform.gd       Waypoint motion + tile collision + spike hazards
+  pressure_button.gd  door.gd  hazard.gd  hud.gd
+  pseudo_3d.gd             Builds the 3D terrain, sky, lights, outlines, particles
   main_menu.gd / pause_menu.gd / level_select.gd
   options_menu.gd / keybinds_menu.gd
 tools/
-  make_graybox_assets.py
-  prepare_cat_animation.py  Trims/scales hand-drawn cat animation frames
+  prepare_cat_animation.py  Trim/scale hand-drawn cat frames into a canvas
 ```
 
-## Graybox assets
+---
 
-`tools/make_graybox_assets.py` regenerates the flat-colour textures with Pillow:
+## 🛠️ Assets & tools
+
+**Tiles.** `resources/grass_tileset.tres` uses the artist's 3×3 grass atlas
+(`assets/tiles/grass/tile_atlas.jpg`) with terrain peering, so painting a shape
+auto-selects the right grass/dirt edges. Front faces sample the full-res atlas;
+the floor and inner faces use the pure grass texture.
+
+**Cat frames.** The cat is hand-drawn, so its frames are prepared at **4×**
+(80×64) and the sprite is scaled by **0.25** to keep the 20×16 logical footprint.
+To replace or add frames:
 
 ```bash
-python3 tools/make_graybox_assets.py
+python3 tools/prepare_cat_animation.py walk --scale 4
+python3 tools/prepare_cat_animation.py idle --align shared --scale 4
+python3 tools/prepare_cat_animation.py jump --scale 4
 ```
 
-The TileSet points at `assets/tiles/tile_gray.png`. If you replace that image,
-Godot reimports it and the tiles update automatically. Keep the 16x16 size (or
-update the TileSet's texture region size) if you change it.
+It crops the transparent padding, scales every frame by the same factor, and
+writes 80×64 frames with 8 px under the paws so the feet line up. Then add them
+to the animation in the SpriteFrames editor.
 
-The flat cat texture (`assets/sprites/cat_graybox.png`) is drawn facing right and
-is 20x12. The player no longer draws it, but it is still the footprint the
-animations are prepared against: a 90-degree rotation makes it exactly match the
-12x20 collision box, and the animation frames keep their paws on the same line.
+**Music.** Re-encode the track to real Ogg Vorbis before importing:
 
-The cat is hand-drawn, so its frames are prepared at **4x** (80x64) to stay crisp
-on high-resolution displays. The `AnimatedSprite2D` on the player and ghosts is
-scaled by **0.25** so the footprint is still the 20x16 logical size. If you push
-the display resolution much higher, regenerate at a larger `--scale` and update
-the sprite scale to match.
+```bash
+ffmpeg -i input -vn -c:a libvorbis -q:a 5 -ar 44100 assets/music/deja_mew.ogg
+```
 
-### Cat animation frames
+---
 
-Both cycles live in `resources/cat_sprite_frames.tres`: `idle` is the 9-frame
-idle cycle and `walk` is the 10 hand-drawn walk frames. To replace or add frames:
+## 🔗 Repository
 
-1. Put the source PNGs in `assets/sprites/cat_<state>_anim/`, drawn facing right.
-2. Run `python3 tools/prepare_cat_animation.py <state> --scale 4` (e.g. `walk`).
-   It crops the transparent padding, scales every frame by the same factor, and
-   writes **80x64** frames to `assets/sprites/cat_<state>/` with 8 px under the
-   paws so the feet line up with the graybox sprite.
-   Add `--align shared` when the body stays put and only a limb moves (the idle
-   cycle swishes the tail): every frame is then cropped with one common window,
-   so the body cannot drift sideways as the limb changes the frame's width.
-3. Add them to the animation in the SpriteFrames editor, or edit
-   `cat_sprite_frames.tres`.
-
-`scripts/player.gd` plays `walk` only while the cat is on the ground and moving;
-every other state uses `idle` until it gets its own animation. The idle playback
-speed is the Player's `idle_fps` export (default 6, in **Animation**), applied to
-the shared SpriteFrames when the player is ready.
-
-## Pseudo-3D backdrop
-
-Each level instances `scenes/world3d/pseudo_3d.tscn`. At runtime it:
-
-1. Reads the level's `Solid` `TileMapLayer`, greedily merges the tiles into
-   rectangles, and extrudes each into a 3D slab.
-2. Places a large textured **floor** plane at the ground line, extending far
-   behind and to the sides of the room, and fades it out with distance so the
-   orthographic camera has a soft horizon.
-3. Renders the result into a `SubViewport` shown *behind* the 2D canvas.
-
-Because the camera is tilted, the 3D floor projects a few pixels higher than the
-2D floor line. `Pseudo3D` lifts the cat by that amount (`Player.ground_offset_px`)
-so it stands on the floor rather than the extruded wall face, and restores the
-flush offset when the 3D is turned off.
-
-By default the terrain slabs extrude **straight back** (`Pseudo3D.terrain_skew`
-= `(0, 0)`). A non-zero `terrain_skew` leans them diagonally for a fake 3/4
-effect — their front faces stay aligned with the 2D tile art. There is also a
-`camera_yaw_degrees` knob, but a yaw tilts the flat play area, so it is left at
-`0` by default.
-
-The 2D game — player, ghosts, buttons, doors, platforms, hazards, HUD — is drawn
-on top and is completely unchanged, so the 3D is purely visual depth, lighting
-and atmosphere. Edit a level's tilemap in the GUI as always; the 3D rebuilds on
-run.
-
-### Lighting, fog and particles
-
-- A warm **key** `DirectionalLight3D` (shadows optional), a cool **fill**
-  `DirectionalLight3D`, and a warm `OmniLight3D` that follows the player.
-- Depth **fog**, **glow** and ACES tonemapping.
-- Ambient **dust** motes (`CPUParticles3D`) across the room, plus one-shot bursts
-  when the player lands or dashes (driven by the player's `landed` / `dashed`
-  signals).
-
-Everything is exported on the `Pseudo3D` node, so tune it in the Inspector:
-camera pitch/distance, terrain depth/colour, floor size/tint/fade, noise,
-ambient, sun, fill light, player light and particles.
-
-The 3D is rendered at **4x** the room size (`Pseudo3D.render_scale`) and scaled
-back down, so it stays crisp at the 1920x1080 window; lower it for weaker
-hardware.
-
-### Floor texture
-
-The floor uses a grayscale noise texture generated at runtime
-(`FastNoiseLite` → `NoiseTexture2D`, random seed). To use a real grass texture
-later, drop it into the **Floor Texture** slot on the `Pseudo3D` node — no code
-change needed.
-
-### Turning it off / web notes
-
-- Uncheck **Enabled** on the `Pseudo3D` node, or set the project setting
-  `pseudo_3d/enabled` to `false`, to fall back to plain 2D (useful on low-end
-  browsers).
-- The whole effect is built for the **Compatibility** renderer (the only one that
-  exports to the web): CPU particles only, few lights, and no
-  SSAO/SSR/GI/volumetric fog. A `Web` export preset is included; install the web
-  export templates in Godot to build it.
-
-## Menus, saving and controls
-
-The game opens on a **main menu**. Screens are plain default Godot `Control`s
-with no background or theme, in `scenes/ui/`:
-
-- **Main menu** — New Game (clears progress, starts at level 1) · Load Game
-  (resumes the saved level) · Level Select · Options · Quit (hidden on the web
-  build).
-- **Pause menu** (Esc while in a level) — Resume · Rebind Controls · Reset Level
-  · Quit to Level Select · Quit to Main Menu · Quit Game.
-- **Options** — Fullscreen · V-Sync · Volume · Rebind Controls · Reset Keybinds ·
-  Reset Save.
-- **Rebind Controls** — one row per action; click a row, then press a key.
-  **Reset Keybinds** restores the project defaults.
-- **Level Select** — every level is listed; already-played levels are enabled,
-  the rest are disabled.
-
-**Saving** is handled by the `GameState` autoload (`scripts/game_state.gd`):
-played levels, the current level, display/audio options and keybindings all live
-in `user://save.cfg`. On the web that file lives in the browser's IndexedDB.
-
-**Pausing** sets `get_tree().paused`, which freezes the player, the level
-recording and every ghost (replay frame, elapsed time and solid delay), so time
-spent in the pause menu does not affect ghost timing. `Main` and the menus run
-with `PROCESS_MODE_ALWAYS`; the level subtree is `PROCESS_MODE_PAUSABLE`.
-
-## Repository
-
-https://github.com/AJS1597/deja-mew
+- **Play:** https://ajs1597.github.io/deja-mew/
+- **Source:** https://github.com/AJS1597/deja-mew
