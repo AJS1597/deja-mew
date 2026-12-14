@@ -1,4 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/exit/exit_sprite.png" id="1_exit_tex"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
 size = Vector2(16, 32)
@@ -7,9 +9,9 @@ size = Vector2(16, 32)
 collision_layer = 0
 collision_mask = 1
 
-[node name="Visual" type="Polygon2D" parent="."]
-color = Color(0.345098, 0.768627, 0.439216, 1)
-polygon = PackedVector2Array(-8, -16, 8, -16, 8, 16, -8, 16)
+[node name="Visual" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("1_exit_tex")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_exit")
