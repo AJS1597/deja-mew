@@ -472,7 +472,9 @@ func _build_floor() -> void:
 
 
 ## Picks this level's sky and cloud art from the level number when it exists.
-## Levels 1 and any level without custom art keep the exported textures.
+## A level with its own `sky_<n>.jpg` uses it, and uses `Clouds_<n>.png` if that
+## exists or no clouds at all if it does not (e.g. level 9 is sky only). Levels
+## without custom art (level 1) keep the exported textures.
 func _resolve_background() -> void:
 	if not per_level_background:
 		return
@@ -481,11 +483,11 @@ func _resolve_background() -> void:
 	if level != null and level.get("level_number") != null:
 		number = int(level.get("level_number"))
 	var sky_path := "res://assets/background/sky_%d.jpg" % number
+	if not ResourceLoader.exists(sky_path):
+		return
+	background_texture = load(sky_path)
 	var cloud_path := "res://assets/background/Clouds_%d.png" % number
-	if ResourceLoader.exists(sky_path):
-		background_texture = load(sky_path)
-	if ResourceLoader.exists(cloud_path):
-		cloud_texture = load(cloud_path)
+	cloud_texture = load(cloud_path) if ResourceLoader.exists(cloud_path) else null
 
 
 func _build_backdrop() -> void:
