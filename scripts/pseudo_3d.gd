@@ -157,13 +157,10 @@ var _camera_forward: Vector3 = Vector3(0.0, 0.0, -1.0)
 
 ## How far in front of the play plane 2D visuals are placed in 3D, so they draw
 ## over the terrain without z-fighting while still being depth-tested and fogged.
-## Camera view presets, selected with the number keys. Each entry is
-## (yaw, pitch) in degrees. 0 is front-on; 1-4 look from the left, 6-9 from the
-## right, and 5 is the middle front-on but pitched down.
 const ENTITY_Z := 0.5
 
-## Paper Mario style outline: dark copies stamped in a ring around each object.
-const OUTLINE_COLOR := Color(0.03, 0.03, 0.05, 1.0)
+## Paper Mario style outline: white copies stamped in a ring around each object.
+const OUTLINE_COLOR := Color(1.0, 1.0, 1.0, 1.0)
 const OUTLINE_SPRITE_DIST := 7.0
 const OUTLINE_MESH_DIST := 2.0
 const OUTLINE_DIRS := [
