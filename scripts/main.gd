@@ -31,6 +31,12 @@ var _options: Control
 var _keybinds: Control
 var _pause: Control
 
+## Konami code: pressing the directional actions in this order unlocks every
+## level in the level select.
+const KONAMI := [&"move_up", &"move_up", &"move_down", &"move_down",
+	&"move_left", &"move_right", &"move_left", &"move_right"]
+var _konami_pos: int = 0
+
 
 func _ready() -> void:
 	if levels.is_empty():
@@ -205,6 +211,31 @@ func _on_level_completed() -> void:
 
 
 # --- Input ----------------------------------------------------------------
+
+## Watches for the Konami code. Uses `_input` (not `_unhandled_input`) so it still
+## sees the arrow keys while a UI control has focus, and never marks the event
+## handled so normal menu navigation is unaffected.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and (not event.pressed or event.echo):
+		return
+	for action in [&"move_up", &"move_down", &"move_left", &"move_right"]:
+		if not event.is_action_pressed(action):
+			continue
+		if action == KONAMI[_konami_pos]:
+			_konami_pos += 1
+			if _konami_pos >= KONAMI.size():
+				_konami_pos = 0
+				_unlock_all_levels()
+		else:
+			_konami_pos = 1 if action == KONAMI[0] else 0
+		return
+
+
+func _unlock_all_levels() -> void:
+	GameState.mark_all_played(levels.size())
+	if _screen == Screen.LEVEL_SELECT:
+		_level_select.refresh(GameState.played, levels.size())
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
