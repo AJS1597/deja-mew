@@ -310,7 +310,7 @@ ffmpeg -i input -vn -c:a libvorbis -q:a 5 -ar 44100 assets/music/deja_mew.ogg
 ## Credits
 
 - **Art & music:** Lucette
-- **Font:** _TBD — link coming soon_
+- **Font:** *Drybrush* by **GGBotNet** (public domain)
 
 ---
 
