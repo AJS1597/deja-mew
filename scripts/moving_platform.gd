@@ -1,112 +1,161 @@
 @tool
 class_name MovingPlatform
-extends AnimationPlayer
+extends AnimatableBody2D
 
-## A button-powered platform driven by a looping animation of
-## PlatformBody:position. The platform plays while a linked button is held,
-## then waits briefly and rewinds to the start after release.
+## A buildable moving platform. Paint its shape with the `Tiles` TileMapLayer
+## (the same grass atlas the levels use) and give it a path with `waypoints`;
+## the collision is generated automatically from the painted tiles, so you no
+## longer need to make a unique AnimationLibrary per instance.
 ##
-## The first keyframe is also the platform's resting position, so the platform
-## appears at its dock before the button is pressed.
+## With `buttons` set the platform is powered while the button(s) are held and
+## rewinds to the start after a short delay. With no buttons, `auto_start` makes
+## it move on its own.
 
+@export_group("Path")
+## Path points in pixels, relative to the platform's start position. The
+## platform rests on the first point and travels along the rest.
+@export var waypoints: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2(0, -64)])
+## Seconds to travel the whole path once.
+@export var travel_time: float = 3.0
+
+@export_group("Trigger")
+## Buttons that power the platform. Empty means it never moves unless auto_start.
 @export var buttons: Array[PressureButton] = []
 @export var require_all_buttons: bool = false
-@export var animation_name: StringName = &"Move"
+## Move on its own, for platforms that have no button.
+@export var auto_start: bool = false
 @export var rewind_delay: float = 2.0
 @export var rewind_speed: float = 1.0
 
-var _active: bool = false
-var _release_timer: float = 0.0
-var _rewinding: bool = false
+@export_group("Visual")
+## TileMapLayer whose painted tiles are the platform's look and collision.
+@export var tiles_path: NodePath = ^"Tiles"
+
+var _start := Vector2.ZERO
+var _progress := 0.0
+var _direction := 1.0
+var _release_timer := 0.0
 
 
 func _ready() -> void:
+	_start = position
+	_rebuild_collision()
 	if Engine.is_editor_hint():
-		# Show the platform at its first keyframe while editing.
-		reset_state()
+		var tiles := _tiles()
+		if tiles != null and not tiles.changed.is_connected(_rebuild_collision):
+			tiles.changed.connect(_rebuild_collision)
+		_apply_progress(0.0)
 		return
-
 	add_to_group("resettable")
 	for button in buttons:
 		if button != null:
 			button.pressed_changed.connect(_on_button_changed)
 	reset_state()
-	_refresh()
 
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 
-	if _active:
-		return
-
-	if _rewinding:
-		var next_position := current_animation_position - delta * rewind_speed
-		if next_position <= 0.0:
-			seek(0.0, true)
-			_rewinding = false
-		else:
-			seek(next_position, true)
+	if _is_powered():
+		_release_timer = 0.0
+		_progress += delta / maxf(travel_time, 0.001) * _direction
+		if _progress >= 1.0:
+			_progress = 1.0
+			_direction = -1.0
+		elif _progress <= 0.0:
+			_progress = 0.0
+			_direction = 1.0
 	elif _release_timer > 0.0:
 		_release_timer = maxf(_release_timer - delta, 0.0)
-		if _release_timer <= 0.0:
-			_rewinding = true
+	elif _progress > 0.0:
+		_progress = move_toward(_progress, 0.0, delta * rewind_speed / maxf(travel_time, 0.001))
+		if _progress <= 0.0:
+			_direction = 1.0
+
+	_apply_progress(_progress)
 
 
-func _on_button_changed(_is_pressed: bool) -> void:
-	_refresh()
-
-
-func _refresh() -> void:
-	var has_buttons := false
+func _is_powered() -> bool:
+	if buttons.is_empty():
+		return auto_start
 	var any_pressed := false
 	var all_pressed := true
-
 	for button in buttons:
 		if button == null:
 			continue
-		has_buttons = true
 		any_pressed = any_pressed or button.is_pressed
 		all_pressed = all_pressed and button.is_pressed
+	return all_pressed if require_all_buttons else any_pressed
 
-	var active := false
-	if has_buttons:
-		active = all_pressed if require_all_buttons else any_pressed
 
-	if active == _active:
-		return
-
-	_active = active
-	if _active:
-		_release_timer = 0.0
-		_rewinding = false
-		_resume_forward()
-	else:
-		pause()
+func _on_button_changed(_is_pressed: bool) -> void:
+	if not _is_powered():
 		_release_timer = rewind_delay
-		_rewinding = false
 
 
-func _resume_forward() -> void:
-	if not has_animation(animation_name):
-		push_warning("MovingPlatform has no animation named '%s'." % animation_name)
+func _apply_progress(progress: float) -> void:
+	position = _start + _sample_path(clampf(progress, 0.0, 1.0))
+
+
+## Walks the polyline by distance so the platform keeps a constant speed across
+## segments of different lengths.
+func _sample_path(progress: float) -> Vector2:
+	var count := waypoints.size()
+	if count == 0:
+		return Vector2.ZERO
+	if count == 1:
+		return waypoints[0]
+
+	var total := 0.0
+	var lengths := PackedFloat32Array()
+	for i in range(count - 1):
+		var length := waypoints[i].distance_to(waypoints[i + 1])
+		lengths.append(length)
+		total += length
+	if total <= 0.0:
+		return waypoints[0]
+
+	var target := progress * total
+	var travelled := 0.0
+	for i in range(count - 1):
+		if travelled + lengths[i] >= target or i == count - 2:
+			var t := (target - travelled) / maxf(lengths[i], 0.001)
+			return waypoints[i].lerp(waypoints[i + 1], clampf(t, 0.0, 1.0))
+		travelled += lengths[i]
+	return waypoints[count - 1]
+
+
+func _tiles() -> TileMapLayer:
+	return get_node_or_null(tiles_path) as TileMapLayer
+
+
+## Rebuilds one rectangle collision per painted tile so the platform is solid
+## without hand-placing shapes. Runs in the editor too, so collision follows the
+## tilemap live; the shapes are not saved (generated on load).
+func _rebuild_collision() -> void:
+	for child in get_children():
+		if child is CollisionShape2D and child.name.begins_with("AutoShape"):
+			remove_child(child)
+			child.free()
+
+	var tiles := _tiles()
+	if tiles == null or tiles.tile_set == null:
 		return
+	var tile_size := Vector2(tiles.tile_set.tile_size)
+	for cell in tiles.get_used_cells():
+		var shape := RectangleShape2D.new()
+		shape.size = tile_size
+		var collider := CollisionShape2D.new()
+		collider.name = "AutoShape"
+		collider.shape = shape
+		collider.position = Vector2(cell) * tile_size + tile_size * 0.5
+		add_child(collider)
 
-	var resume_position := 0.0
-	if current_animation == animation_name:
-		resume_position = current_animation_position
-	play(animation_name)
-	seek(resume_position, true)
 
-
-## Called by Level when the world resets after a death/give-up, and on ready.
+## Called by Level on reset and on ready.
 func reset_state() -> void:
-	_active = false
+	_progress = 0.0
+	_direction = 1.0
 	_release_timer = 0.0
-	_rewinding = false
-
-	if has_animation(animation_name):
-		play(animation_name)
-		pause()
-		seek(0.0, true)
+	position = _start

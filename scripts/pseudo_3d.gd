@@ -276,7 +276,8 @@ func _sync_entities() -> void:
 
 
 func _collect_visuals(node: Node, out: Array[Node2D]) -> void:
-	if node is AnimatedSprite2D or node is Polygon2D:
+	if node is AnimatedSprite2D or node is Polygon2D \
+			or (node is TileMapLayer and node != _tilemap):
 		out.append(node)
 		return
 	for child in node.get_children():
@@ -286,6 +287,9 @@ func _collect_visuals(node: Node, out: Array[Node2D]) -> void:
 
 
 func _make_mirror(visual: Node2D) -> Node3D:
+	if visual is TileMapLayer:
+		return _build_tile_mirror(visual)
+
 	if visual is AnimatedSprite2D:
 		var sprite := Sprite3D.new()
 		sprite.pixel_size = 1.0
@@ -305,6 +309,45 @@ func _make_mirror(visual: Node2D) -> Node3D:
 	mesh.add_child(_make_mesh_outline(mesh.mesh))
 	_entities.add_child(mesh)
 	return mesh
+
+
+## Builds a 3D mirror of a TileMapLayer (a moving platform's painted tiles) by
+## extruding it into boxes exactly like the level terrain, grouped per tile type
+## so each type's front face shows its atlas art. The mesh is local to the layer;
+## `_update_mirror` places it at the layer's moving position every frame.
+func _build_tile_mirror(layer: TileMapLayer) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "TileMirror"
+
+	var tile_set := layer.tile_set
+	var tile_size := Vector2(tile_set.tile_size) if tile_set != null else Vector2(TILE, TILE)
+
+	var groups: Dictionary = {}
+	for cell in layer.get_used_cells():
+		var source_id := layer.get_cell_source_id(cell)
+		if source_id < 0:
+			continue
+		var coords := layer.get_cell_atlas_coords(cell)
+		var key := Vector3i(source_id, coords.x, coords.y)
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(cell)
+
+	for key in groups:
+		var rects := _merge_rects(groups[key])
+		if rects.is_empty():
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for rect in rects:
+			_add_rect_box(st, rect, tile_size)
+		var instance := MeshInstance3D.new()
+		instance.mesh = st.commit()
+		instance.material_override = _make_tile_material(layer, key)
+		holder.add_child(instance)
+
+	_entities.add_child(holder)
+	return holder
 
 
 ## A slightly larger, dark copy of a sprite sitting just behind it. It uses the
@@ -341,6 +384,19 @@ func _make_mesh_outline(source: Mesh) -> Node3D:
 
 
 func _update_mirror(visual: Node2D, mirror: Node3D) -> void:
+	if visual is TileMapLayer:
+		# A platform's extruded tiles sit at the play plane (z = 0), like terrain,
+		# not at the entity plane.
+		var layer_transform := visual.global_transform
+		var layer_basis := Basis()
+		layer_basis.x = Vector3(layer_transform.x.x, -layer_transform.x.y, 0.0)
+		layer_basis.y = Vector3(-layer_transform.y.x, layer_transform.y.y, 0.0)
+		layer_basis.z = Vector3(0.0, 0.0, 1.0)
+		mirror.transform = Transform3D(layer_basis, Vector3(
+			layer_transform.origin.x, -layer_transform.origin.y, 0.0
+		))
+		return
+
 	var gt := visual.global_transform
 	var flip := -1.0 if (visual is AnimatedSprite2D and (visual as AnimatedSprite2D).flip_h) else 1.0
 
