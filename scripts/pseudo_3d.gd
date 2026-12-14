@@ -505,8 +505,8 @@ func _process(delta: float) -> void:
 	if _player_light != null and _player != null and is_instance_valid(_player):
 		_player_light.position = _to_3d(_player.global_position) + player_light_offset
 	if _cloud_material != null:
-		_cloud_material.uv1_offset.x = fmod(
-			_cloud_material.uv1_offset.x + cloud_scroll_speed * delta, 1.0
+		_cloud_material.uv1_offset.x = fposmod(
+			_cloud_material.uv1_offset.x - cloud_scroll_speed * delta, 1.0
 		)
 	_sync_entities()
 

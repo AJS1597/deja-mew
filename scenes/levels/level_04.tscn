@@ -1,20 +1,15 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://dpqkc8rfo2wsu"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_cw75u"]
+[ext_resource type="Script" uid="uid://byk18781raq1b" path="res://scripts/level.gd" id="1_cw75u"]
 [ext_resource type="PackedScene" path="res://scenes/objects/exit.tscn" id="3_a0uur"]
-[ext_resource type="Script" path="res://scripts/pseudo_3d.gd" id="3_o3rdr"]
-[ext_resource type="TileSet" path="res://resources/grass_tileset.tres" id="4_lr2mp"]
+[ext_resource type="TileSet" uid="uid://e3dmqu56j1b5" path="res://resources/grass_tileset.tres" id="4_lr2mp"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="4_yy4na"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_76vq8"]
 [ext_resource type="PackedScene" path="res://scenes/objects/pressure_button.tscn" id="6_gkpor"]
-[ext_resource type="Script" path="res://scripts/player.gd" id="7_vmerw"]
 [ext_resource type="PackedScene" path="res://scenes/objects/door.tscn" id="9_a0uur"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="9_x1re1"]
-[ext_resource type="Script" path="res://scripts/pressure_button.gd" id="11_sibhc"]
-[ext_resource type="Script" path="res://scripts/door.gd" id="16_fy4m5"]
+[ext_resource type="Script" uid="uid://bl3sr2pdv511l" path="res://scripts/moving_platform.gd" id="9_yy4na"]
+[ext_resource type="TileSet" uid="uid://cx8bsfgni6es5" path="res://resources/spike_tileset.tres" id="21_spike"]
 [ext_resource type="PackedScene" path="res://scenes/world3d/pseudo_3d.tscn" id="90_pseudo"]
-[ext_resource type="PackedScene" path="res://scenes/objects/moving_platform.tscn" id="17_mp"]
-[ext_resource type="TileSet" path="res://resources/spike_tileset.tres" id="21_spike"]
 
 [node name="Level04" type="Node2D" unique_id=988591841]
 script = ExtResource("1_cw75u")
@@ -29,59 +24,50 @@ offset_bottom = 288.0
 mouse_filter = 2
 color = Color(0.082, 0.09, 0.11, 1)
 
-[node name="Pseudo3D" type="Node2D" parent="." unique_id=1674832656 instance=ExtResource("90_pseudo")]
-script = ExtResource("3_o3rdr")
+[node name="Pseudo3D" parent="." unique_id=1674832656 instance=ExtResource("90_pseudo")]
 
 [node name="Solid" type="TileMapLayer" parent="." unique_id=183669401]
 position = Vector2(2, 0)
 tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAACAAEAAAAAAAIAAAACAAEAAAAAAAMAAAACAAEAAAAAAAQAAAACAAEAAAAAAAUAAAAAAAEAAAAAAAYAAAACAAEAAAAAAAcAAAACAAEAAAAAAAgAAAACAAEAAAAAAAkAAAACAAEAAAAAAAoAAAACAAEAAAAAAAsAAAACAAEAAAAAAAwAAAACAAEAAAAAAA0AAAACAAEAAAAAAA4AAAACAAEAAAAAAA8AAAACAAEAAAAAABAAAAACAAEAAAAAABEAAAAAAAIAAAABAAAAAAABAAAAAAABABEAAAABAAAAAAACAAAAAAABAAAAAAACABEAAAABAAAAAAADAAAAAAABAAAAAAADABEAAAABAAAAAAAEAAAAAAABAAAAAAAEABEAAAABAAAAAAAFAAAAAAABAAAAAAAFABEAAAABAAAAAAAGAAAAAAABAAAAAAAGABEAAAABAAAAAAAHAAAAAAABAAAAAAAHABEAAAABAAAAAAAIAAAAAAABAAAAAAAIABEAAAABAAAAAAAJAAAAAAABAAAAAAAJABEAAAABAAIAAAAKAAAAAAABAAAAAAAKABEAAAABAAAAAAALAAAAAAABAAAAAAALABEAAAABAAAAAAAMAAAAAAABAAAAAAAMABEAAAABAAAAAAANAAAAAAABAAAAAAANABEAAAABAAAAAAAOABEAAAABAAAAAAAPABEAAAABAAAAAAAQABEAAAABAAAAAAARAAAAAAABAAAAAAASAAAAAAABAAAAAAATAAAAAAABAAAAAAAUAAAAAAABAAAAAAAVAAAAAAABAAAAAAAWAAAAAAABAAAAAAAXAAAAAAABAAAAAAAYAAAAAAABAAAAAAAZAAAAAAABAAAAAAAaAAAAAAABAAAAAAAbAAAAAAABAAAAAAAcAAAAAAABAAAAAAAdAAAAAAABAAAAAAAdABEAAAABAAAAAAAeAAAAAAABAAAAAAAeABEAAAABAAAAAAAfAAAAAAACAAAAAAAfAAEAAAACAAEAAAAfAAIAAAACAAEAAAAfAAMAAAACAAEAAAAfAAQAAAACAAEAAAAfAAUAAAACAAEAAAAfAAYAAAACAAEAAAAfAAcAAAACAAEAAAAfAAgAAAACAAEAAAAfAAkAAAACAAEAAAAfAAoAAAACAAEAAAAfAAsAAAACAAEAAAAfAAwAAAACAAEAAAAfAA0AAAACAAEAAAAfAA4AAAACAAEAAAAfAA8AAAACAAEAAAAfABAAAAACAAEAAAAfABEAAAACAAIAAAAJAAMAAAABAAAAAAAJAAQAAAACAAEAAAAJAAUAAAACAAEAAAAJAAYAAAACAAEAAAAJAAcAAAACAAEAAAAJAAgAAAACAAEAAAAJAAkAAAACAAEAAAAJAAoAAAACAAEAAAAJAAsAAAACAAEAAAAJAAwAAAACAAEAAAAJAA0AAAACAAEAAAAJAA4AAAACAAEAAAAJAA8AAAACAAEAAAAJABAAAAACAAEAAAAIAAsAAAABAAAAAAAHAAsAAAABAAAAAAAGAAsAAAABAAAAAAABAAUAAAABAAAAAAACAAUAAAABAAAAAAADAAUAAAABAAAAAAAEAAUAAAABAAAAAAAOAAAAAAABAAAAAAAPAAAAAAABAAAAAAAQAAAAAAABAAAAAAANAAUAAAACAAEAAAANAAYAAAACAAEAAAANAAcAAAAAAAEAAAANAAgAAAACAAEAAAANAAkAAAACAAEAAAANAAoAAAACAAEAAAANAAsAAAACAAEAAAANAAwAAAACAAEAAAANAA4AAAACAAEAAAANAA0AAAACAAEAAAAOAAcAAAABAAAAAAAPAAcAAAABAAAAAAAQAAcAAAABAAAAAAARAAcAAAABAAAAAAASAAcAAAABAAAAAAATAAcAAAABAAAAAAAUAAcAAAABAAAAAAAVAAcAAAABAAAAAAAWAAcAAAABAAAAAAAXAAcAAAABAAAAAAAYAAcAAAABAAAAAAAZAAcAAAACAAAAAAAZAAgAAAACAAEAAAAZAAkAAAACAAEAAAAZAAoAAAACAAEAAAAZAAsAAAAAAAIAAAANAAQAAAABAAAAAAAaAAsAAAABAAAAAAAbAAsAAAABAAAAAAAcAAsAAAABAAAAAAAdAAsAAAABAAAAAAAeAAsAAAABAAAAAAA=")
 tile_set = ExtResource("4_lr2mp")
 
-[node name="Hazards" type="TileMapLayer" parent="."]
+[node name="Hazards" type="TileMapLayer" parent="." unique_id=83970382]
 z_index = 2
+position = Vector2(1, 0)
+tile_map_data = PackedByteArray("AAAOAAYAAAAAAAAAAAAPAAYAAAAAAAAAAAAQAAYAAAAAAAAAAAARAAYAAAAAAAAAAAASAAYAAAAAAAAAAAATAAYAAAAAAAAAAAAUAAYAAAAAAAAAAAAVAAYAAAAAAAAAAAAWAAYAAAAAAAAAAAAXAAYAAAAAAAAAAAAYAAYAAAAAAAAAAAAZAAYAAAAAAAAAAAAaAAoAAAAAAAAAAHAbAAoAAAAAAAAAAAAcAAoAAAAAAAAAAAAdAAoAAAAAAAAAAAAeAAoAAAAAAAAAAEAOAAQAAAAAAAAAAHAOAAUAAAAAAAAAAHAeAAkAAAAAAAAAAEAeAAgAAAAAAAAAAEAeAAcAAAAAAAAAAEAeAAYAAAAAAAAAAEAeAAUAAAAAAAAAAEAeAAQAAAAAAAAAAEAeAAMAAAAAAAAAAEAeAAIAAAAAAAAAAEAeAAEAAAAAAAAAAEA=")
 tile_set = ExtResource("21_spike")
-tile_map_data = PackedByteArray(0, 0, 14, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
 [node name="Spawn" type="Marker2D" parent="." unique_id=1511406942]
 position = Vector2(40, 262)
 
-[node name="Exit" type="Area2D" parent="." unique_id=605845966 instance=ExtResource("3_a0uur")]
+[node name="Exit" parent="." unique_id=605845966 instance=ExtResource("3_a0uur")]
 position = Vector2(480, 256)
-collision_layer = 0
 
-[node name="Player" type="CharacterBody2D" parent="." unique_id=609093437 instance=ExtResource("4_yy4na")]
+[node name="Player" parent="." unique_id=609093437 instance=ExtResource("4_yy4na")]
 position = Vector2(41, 262)
-collision_mask = 5
-script = ExtResource("7_vmerw")
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=1739570257 instance=ExtResource("6_76vq8")]
-script = ExtResource("9_x1re1")
+[node name="HUD" parent="." unique_id=1739570257 instance=ExtResource("6_76vq8")]
 
-[node name="PressureButton" type="Area2D" parent="." unique_id=1413693429 instance=ExtResource("6_gkpor")]
+[node name="PressureButton" parent="." unique_id=1413693429 instance=ExtResource("6_gkpor")]
 position = Vector2(48, 80)
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("11_sibhc")
 
-[node name="MovingPlatform" type="AnimatableBody2D" parent="." unique_id=769129079 node_paths=PackedStringArray("buttons") instance=ExtResource("17_mp")]
-position = Vector2(162, 46)
-buttons = [NodePath("../PressureButton")]
-waypoints = PackedVector2Array(0, 0, 206, 0)
-travel_time = 3.0
-
-[node name="Tiles" parent="MovingPlatform" index="0"]
-tile_map_data = PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0)
-
-[node name="PressureButton2" type="Area2D" parent="." unique_id=60181427 instance=ExtResource("6_gkpor")]
+[node name="PressureButton2" parent="." unique_id=60181427 instance=ExtResource("6_gkpor")]
 position = Vector2(417, 137)
 rotation = 1.5707964
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("11_sibhc")
 
-[node name="Door" type="AnimatableBody2D" parent="." unique_id=178221586 node_paths=PackedStringArray("buttons") instance=ExtResource("9_a0uur")]
+[node name="MovingPlatform" type="AnimatableBody2D" parent="." unique_id=1039719879 node_paths=PackedStringArray("buttons")]
+position = Vector2(51, 80)
+script = ExtResource("9_yy4na")
+waypoints = PackedVector2Array(0, 0, 207, 0)
+travel_time = 5.0
+buttons = [NodePath("../PressureButton")]
+
+[node name="Tiles" type="TileMapLayer" parent="MovingPlatform" unique_id=2145928773]
+z_index = 1
+tile_map_data = PackedByteArray("AAAHAP7/AAAAAAAAAAAIAP7/AAABAAAAAAAJAP7/AAACAAAAAAA=")
+tile_set = ExtResource("4_lr2mp")
+collision_enabled = false
+
+[node name="Door" parent="." unique_id=178221586 node_paths=PackedStringArray("buttons") instance=ExtResource("9_a0uur")]
 position = Vector2(217, 256)
-script = ExtResource("16_fy4m5")
 buttons = [NodePath("../PressureButton2")]
